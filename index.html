@@ -2082,6 +2082,117 @@
       .rpg-hud { grid-template-columns: 1fr; gap: 10px; }
       .rpg-actions { justify-content: space-between; }
     }
+
+    /* =========================================================================
+       12. HAKI-FOKUS POMODORO, NÄCHSTER ZUG & WOCHEN-BEUTE
+       ========================================================================= */
+    .pomo-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .pomo-btn:hover { border-color: var(--border-strong); }
+    .pomo-btn.running {
+      background: var(--q1-tint);
+      border-color: var(--q1-accent);
+      color: var(--q1-accent);
+      animation: pulse 2s infinite;
+    }
+
+    .pomo-display {
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      padding: 8px 0;
+    }
+
+    .pomo-presets {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pomo-pinned {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .next-move-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--q1-accent);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .loot-stat {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .loot-stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .loot-stat-lbl {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    #rpg-boss-box {
+      cursor: pointer;
+      padding: 4px 6px;
+      margin: -4px -6px;
+      border-radius: 10px;
+      transition: background-color 0.15s ease;
+    }
+    #rpg-boss-box:hover {
+      background: var(--bg-control);
+    }
+
+    @media (max-width: 768px) {
+      .pomo-btn { height: 34px; padding: 0 8px; }
+    }
   </style>
 </head>
 <body>
@@ -2148,6 +2259,12 @@
         <span id="account-label" class="hide-sm">Lokal</span>
       </button>
 
+      <!-- Haki-Fokus Pomodoro-Timer -->
+      <button id="btn-pomo" class="pomo-btn" type="button" title="Haki-Fokus Timer öffnen">
+        <span>⏱</span>
+        <span id="pomo-header-time">25:00</span>
+      </button>
+
       <!-- Sound An / Stumm Toggle -->
       <button id="btn-sound" class="icon-btn icon-only" type="button" title="UI-Sounds stummschalten" aria-label="UI-Sounds ein- oder ausschalten">
         <svg id="sound-icon-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -2191,7 +2308,7 @@
         <div id="rpg-buffs-row" style="font-size:11px; color:var(--text-secondary); margin-top:5px;"></div>
       </div>
 
-      <div>
+      <div id="rpg-boss-box" title="Klicken für Wochen-Beute &amp; Statistik">
         <div class="rpg-rank-row">
           <span id="rpg-boss-name" style="font-size:12px; font-weight:600;">☠️ Wochen-Boss</span>
           <span id="rpg-boss-hp" class="tabular" style="font-size:11px; color:var(--q1-accent); font-weight:600;">1000 / 1000 HP</span>
@@ -2230,6 +2347,9 @@
       </div>
 
       <div class="smart-bar">
+        <button id="btn-next-move" type="button" class="chip" style="border-color:var(--q2-accent); color:var(--q2-accent); font-weight:600;">
+          <span>⚡ Nächster Zug</span>
+        </button>
         <button type="button" class="chip" data-smart="focus">
           <span class="chip-dot" style="background: var(--q1-accent);"></span>
           <span>Fokus</span>
@@ -2699,6 +2819,61 @@
           <div id="powerup-shop-grid" class="shop-grid"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Haki-Fokus Pomodoro Timer -->
+  <div id="pomo-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pomo-modal-title">
+    <div class="modal-panel" style="max-width:420px;">
+      <div class="modal-header">
+        <h2 id="pomo-modal-title" class="modal-title">⏱ Haki-Fokus Timer</h2>
+        <button id="pomo-modal-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body" style="gap:14px;">
+        <div id="pomo-pinned-box" class="pomo-pinned hidden">
+          <span id="pomo-pinned-title" style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button id="pomo-unpin-btn" type="button" class="reset-link" style="flex-shrink:0;">Lösen</button>
+        </div>
+
+        <div id="pomo-display" class="pomo-display">25:00</div>
+
+        <div class="pomo-presets">
+          <button type="button" class="chip pomo-preset-btn" data-pomo-min="15">15 Min · Kurz</button>
+          <button type="button" class="chip pomo-preset-btn active" data-pomo-min="25">25 Min · Sprint</button>
+          <button type="button" class="chip pomo-preset-btn" data-pomo-min="45">45 Min · Deep Work</button>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:4px;">
+          <button id="pomo-start-btn" type="button" class="btn-primary" style="height:38px; padding:0 22px; font-size:14px;">▶ Starten</button>
+          <button id="pomo-reset-btn" type="button" class="btn-ghost" style="height:38px;">Zurücksetzen</button>
+        </div>
+
+        <div id="pomo-reward-hint" style="text-align:center; font-size:12px; color:var(--text-secondary);">
+          Belohnung bei Abschluss: <strong>+150 ฿</strong> · <strong>+75 XP</strong> · <strong>-100 Boss-HP</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nächster Zug (Gegen Entscheidungs-Müdigkeit) -->
+  <div id="next-move-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nm-modal-title">
+    <div class="modal-panel" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 id="nm-modal-title" class="modal-title">⚡ Dein nächster Zug</h2>
+        <button id="nm-modal-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body" id="nm-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Wochen-Beute (Boss-Sieg & Wochen-Rückblick) -->
+  <div id="loot-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loot-modal-title">
+    <div class="modal-panel" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 id="loot-modal-title" class="modal-title">🏆 Wochen-Beute</h2>
+        <button id="loot-modal-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body" id="loot-modal-body"></div>
     </div>
   </div>
 
@@ -4065,6 +4240,20 @@
         }
       }
 
+      // Direkt-Fokus-Button auf offenen Aufgabenkarten
+      if (!isDone) {
+        const focBtn = document.createElement('button');
+        focBtn.type = 'button';
+        focBtn.className = 'micro-action';
+        focBtn.textContent = '▶ Fokus';
+        focBtn.title = 'Diese Aufgabe im Pomodoro-Timer starten';
+        focBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          pinTaskToPomo(task.id, 25, false);
+        });
+        right.append(focBtn);
+      }
+
       // Nacharbeit anfordern-Button auf erledigten Karten im Kanban
       if (!isMatrix && isDone) {
         const rw = document.createElement('button');
@@ -5127,7 +5316,7 @@
     document.addEventListener('click', e => {
       if (!e.target.closest('.popover-anchor') && !e.target.closest('.popover')) closeAllPopovers();
     });
-    ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal'].forEach(id => {
+    ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal', 'pomo-modal', 'next-move-modal', 'loot-modal'].forEach(id => {
       const m = document.getElementById(id);
       m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
     });
@@ -5145,7 +5334,7 @@
           render();
         } else {
           closeAllPopovers();
-          ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal'].forEach(id => {
+          ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal', 'pomo-modal', 'next-move-modal', 'loot-modal'].forEach(id => {
             document.getElementById(id).classList.add('hidden');
           });
         }
@@ -5942,11 +6131,13 @@
           landgangDate: '',
           boardClearDate: '',
           calendarEvents: [],
-          spawnedUniDates: {}
+          spawnedUniDates: {},
+          weekStats: { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 }
         };
       }
       if (!state.rpg.spawnedUniDates) state.rpg.spawnedUniDates = {};
       if (!Array.isArray(state.rpg.calendarEvents)) state.rpg.calendarEvents = [];
+      if (!state.rpg.weekStats) state.rpg.weekStats = { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
 
       const wk = getWeekKey();
       if (state.rpg.bossWeek !== wk) {
@@ -5954,6 +6145,7 @@
         state.rpg.bossHp = 1000;
         state.rpg.bossMaxHp = 1000;
         state.rpg.bossDefeated = false;
+        state.rpg.weekStats = { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
       }
     }
 
@@ -5998,14 +6190,18 @@
 
       const oldRank = getMarineRank(state.rpg.xp).title;
       state.rpg.berry += finalBerry;
+      if (finalBerry > 0) state.rpg.weekStats.berryEarned += finalBerry;
       state.rpg.xp += finalXp;
       const newRank = getMarineRank(state.rpg.xp).title;
 
+      let justDefeatedBoss = false;
       if (finalDmg > 0 && !state.rpg.bossDefeated) {
         state.rpg.bossHp = Math.max(0, state.rpg.bossHp - finalDmg);
         if (state.rpg.bossHp === 0) {
           state.rpg.bossDefeated = true;
           state.rpg.berry += 1000;
+          state.rpg.weekStats.berryEarned += 1000;
+          justDefeatedBoss = true;
           playSound('done');
           showToast('🏆 Wochen-Boss besiegt! +1.000 ฿ Boss-Loot!', 'success');
         }
@@ -6020,6 +6216,7 @@
 
       checkBoardClearBonus();
       renderRpgHud();
+      if (justDefeatedBoss) openLootModal(true);
     }
 
     function rewardTaskCompletion(task, isRecurring = false) {
@@ -6029,6 +6226,11 @@
         return;
       }
       task.rewarded = true;
+      ensureRpgState();
+      state.rpg.weekStats.tasksDone += 1;
+      if (task.eisenhowerQuadrant === 'q1' || task.eisenhowerQuadrant === 'q2' || task.isUniDaily) {
+        state.rpg.weekStats.q1q2Done += 1;
+      }
       const rewards = {
         q1: { berry: 400, xp: 120, dmg: 180 },
         q2: { berry: 300, xp: 100, dmg: 120 },
@@ -6266,11 +6468,316 @@
     });
 
     /* =========================================================================
+       HAKI-FOKUS POMODORO, NÄCHSTER ZUG, WOCHEN-BEUTE & URL-TRIGGER (NFC)
+       ========================================================================= */
+    const pomo = {
+      durationMin: 25,
+      remainingSec: 25 * 60,
+      running: false,
+      intervalId: null,
+      pinnedTaskId: null,
+      pinnedLabel: null
+    };
+
+    function formatPomoTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getPomoRewards(min) {
+      const factor = min / 25;
+      return {
+        berry: Math.round(150 * factor),
+        xp: Math.round(75 * factor),
+        dmg: Math.round(100 * factor)
+      };
+    }
+
+    function updatePomoUI() {
+      const tStr = formatPomoTime(pomo.remainingSec);
+      const hdrTime = document.getElementById('pomo-header-time');
+      const hdrBtn = document.getElementById('btn-pomo');
+      const disp = document.getElementById('pomo-display');
+      const startBtn = document.getElementById('pomo-start-btn');
+      const hint = document.getElementById('pomo-reward-hint');
+
+      if (hdrTime) hdrTime.textContent = tStr;
+      if (hdrBtn) hdrBtn.classList.toggle('running', pomo.running);
+      if (disp) disp.textContent = tStr;
+      if (startBtn) startBtn.textContent = pomo.running ? '⏸ Pause' : '▶ Starten';
+
+      const rw = getPomoRewards(pomo.durationMin);
+      if (hint) {
+        hint.innerHTML = `Belohnung bei Abschluss: <strong>+${rw.berry} ฿</strong> · <strong>+${rw.xp} XP</strong> · <strong>-${rw.dmg} Boss-HP</strong>`;
+      }
+
+      document.querySelectorAll('.pomo-preset-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.pomoMin) === pomo.durationMin);
+      });
+
+      const pinBox = document.getElementById('pomo-pinned-box');
+      const pinTitle = document.getElementById('pomo-pinned-title');
+      if (pinBox && pinTitle) {
+        const pinnedTask = pomo.pinnedTaskId ? state.tasks.find(t => t.id === pomo.pinnedTaskId) : null;
+        const label = pinnedTask ? `🎯 ${pinnedTask.title}` : (pomo.pinnedLabel ? `🎯 ${pomo.pinnedLabel}` : '');
+        pinBox.classList.toggle('hidden', !label);
+        pinTitle.textContent = label;
+      }
+    }
+
+    function setPomoDuration(min) {
+      pausePomo();
+      pomo.durationMin = Math.max(1, Math.min(120, Number(min) || 25));
+      pomo.remainingSec = pomo.durationMin * 60;
+      updatePomoUI();
+    }
+
+    function pausePomo() {
+      pomo.running = false;
+      if (pomo.intervalId) {
+        clearInterval(pomo.intervalId);
+        pomo.intervalId = null;
+      }
+      updatePomoUI();
+    }
+
+    function completePomo() {
+      pausePomo();
+      ensureRpgState();
+      state.rpg.weekStats.focusMinutes += pomo.durationMin;
+      const rw = getPomoRewards(pomo.durationMin);
+      const label = pomo.pinnedLabel || `Fokus-Session (${pomo.durationMin} Min.)`;
+      playSound('done');
+      sendBrowserNotification('⏱ Haki-Fokus abgeschlossen!', `${label} · +${rw.berry} ฿`);
+      grantReward({ berry: rw.berry, xp: rw.xp, dmg: rw.dmg, label });
+      pomo.remainingSec = pomo.durationMin * 60;
+      persistState();
+      updatePomoUI();
+    }
+
+    function startPomo() {
+      if (pomo.running) {
+        pausePomo();
+        return;
+      }
+      if (pomo.remainingSec <= 0) pomo.remainingSec = pomo.durationMin * 60;
+      pomo.running = true;
+      playSound('subtask');
+      updatePomoUI();
+      pomo.intervalId = setInterval(() => {
+        pomo.remainingSec -= 1;
+        if (pomo.remainingSec <= 0) {
+          pomo.remainingSec = 0;
+          completePomo();
+        } else {
+          updatePomoUI();
+        }
+      }, 1000);
+    }
+
+    function pinTaskToPomo(taskId, minutes = 25, autoStart = false) {
+      pomo.pinnedTaskId = taskId;
+      pomo.pinnedLabel = null;
+      setPomoDuration(minutes);
+      document.getElementById('pomo-modal').classList.remove('hidden');
+      if (autoStart) startPomo();
+    }
+
+    document.getElementById('btn-pomo').addEventListener('click', () => {
+      updatePomoUI();
+      document.getElementById('pomo-modal').classList.remove('hidden');
+    });
+    document.getElementById('pomo-modal-close').addEventListener('click', () => {
+      document.getElementById('pomo-modal').classList.add('hidden');
+    });
+    document.getElementById('pomo-start-btn').addEventListener('click', startPomo);
+    document.getElementById('pomo-reset-btn').addEventListener('click', () => setPomoDuration(pomo.durationMin));
+    document.getElementById('pomo-unpin-btn').addEventListener('click', () => {
+      pomo.pinnedTaskId = null;
+      pomo.pinnedLabel = null;
+      updatePomoUI();
+    });
+    document.querySelectorAll('.pomo-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => setPomoDuration(Number(btn.dataset.pomoMin)));
+    });
+
+    /* --- Nächster Zug (Anti-Entscheidungsmüdigkeit) --- */
+    function pickNextMoveTask(excludeId = null) {
+      const open = state.tasks.filter(t => t.kanbanStatus !== 'done' && t.id !== excludeId);
+      if (open.length === 0) {
+        return excludeId ? state.tasks.find(t => t.id === excludeId && t.kanbanStatus !== 'done') || null : null;
+      }
+      const qScore = { q1: 100, q2: 70, q3: 30, q4: 10 };
+      const stScore = { rework: 35, in_progress: 25, pending: 15 };
+      const now = Date.now();
+      return [...open].sort((a, b) => {
+        const sa = (qScore[a.eisenhowerQuadrant] || 0) + (stScore[a.kanbanStatus] || 0) + (a.isUniDaily ? 20 : 0) + (a.deadline && a.deadline - now < 86400000 ? 40 : 0);
+        const sb = (qScore[b.eisenhowerQuadrant] || 0) + (stScore[b.kanbanStatus] || 0) + (b.isUniDaily ? 20 : 0) + (b.deadline && b.deadline - now < 86400000 ? 40 : 0);
+        return sb - sa;
+      })[0];
+    }
+
+    function openNextMoveModal(excludeId = null) {
+      const body = document.getElementById('nm-modal-body');
+      const task = pickNextMoveTask(excludeId);
+      if (!task) {
+        body.innerHTML = `
+          <div style="text-align:center; padding:16px 8px;">
+            <div style="font-size:28px; margin-bottom:6px;">🌊</div>
+            <div style="font-size:15px; font-weight:600;">Alle Aufgaben erledigt!</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">Starte eine schnelle Kopfgeld-Quest im Berry-Shop oder genieße deine freie See.</div>
+          </div>`;
+        document.getElementById('next-move-modal').classList.remove('hidden');
+        return;
+      }
+
+      const qMeta = QUADRANTS.find(q => q.id === task.eisenhowerQuadrant) || QUADRANTS[1];
+      const dlInfo = formatDeadlineInfo(task.deadline, false);
+      body.innerHTML = `
+        <div class="next-move-box" style="border-left-color:${qMeta.color};">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="q-tag" style="background:${qMeta.color};">${qMeta.code} · ${qMeta.title}</span>
+            ${dlInfo ? `<span class="deadline-badge ${dlInfo.level !== 'normal' ? dlInfo.level : ''}">${esc(dlInfo.label)}</span>` : ''}
+          </div>
+          <div style="font-size:16px; font-weight:600; color:var(--text-primary);">${esc(task.title)}</div>
+          ${task.description ? `<div style="font-size:13px; color:var(--text-secondary);">${esc(task.description)}</div>` : ''}
+          <div style="font-size:12px; color:var(--text-secondary);">Fortschritt: <strong>${task.progress} %</strong></div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between;">
+          <button id="nm-start-pomo" type="button" class="btn-primary" style="flex:1; height:36px; justify-content:center;">▶ 25 Min. Fokus starten</button>
+          <button id="nm-mark-done" type="button" class="btn-ghost" style="height:36px; color:var(--st-done);">✓ Erledigt</button>
+          <button id="nm-skip" type="button" class="btn-ghost" style="height:36px;">↻ Anderer Zug</button>
+        </div>
+      `;
+
+      document.getElementById('nm-start-pomo').addEventListener('click', () => {
+        document.getElementById('next-move-modal').classList.add('hidden');
+        pinTaskToPomo(task.id, 25, true);
+      });
+      document.getElementById('nm-mark-done').addEventListener('click', () => {
+        toggleTaskDoneQuick(task.id);
+        openNextMoveModal(task.id);
+      });
+      document.getElementById('nm-skip').addEventListener('click', () => {
+        openNextMoveModal(task.id);
+      });
+
+      document.getElementById('next-move-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-next-move').addEventListener('click', () => openNextMoveModal(null));
+    document.getElementById('nm-modal-close').addEventListener('click', () => {
+      document.getElementById('next-move-modal').classList.add('hidden');
+    });
+
+    /* --- Wochen-Beute Modal --- */
+    function openLootModal(isVictory = false) {
+      ensureRpgState();
+      const r = state.rpg;
+      const ws = r.weekStats || { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
+      const bossIdx = parseInt((r.bossWeek || '2026-W1').split('W')[1] || '1', 10) % WEEKLY_BOSSES.length;
+      const bossName = WEEKLY_BOSSES[bossIdx];
+      const rank = getMarineRank(r.xp);
+
+      document.getElementById('loot-modal-title').textContent = isVictory ? '🏆 Boss besiegt — Wochen-Beute!' : '🏆 Wochen-Beute & Status';
+      document.getElementById('loot-modal-body').innerHTML = `
+        <div style="text-align:center; padding:8px 0 4px;">
+          <div style="font-size:30px; margin-bottom:4px;">${r.bossDefeated ? '🏆' : '☠️'}</div>
+          <div style="font-size:15px; font-weight:700; color:var(--text-primary);">${esc(bossName)}</div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+            ${r.bossDefeated ? 'Diese Woche erfolgreich bezwungen (+1.000 ฿ Loot gesichert!)' : `Noch ${r.bossHp} / ${r.bossMaxHp} HP übrig · Rang: ${rank.title}`}
+          </div>
+        </div>
+        <div class="loot-grid">
+          <div class="loot-stat">
+            <span class="loot-stat-val">${ws.tasksDone}</span>
+            <span class="loot-stat-lbl">Aufgaben erledigt</span>
+          </div>
+          <div class="loot-stat">
+            <span class="loot-stat-val" style="color:var(--q1-accent);">${ws.q1q2Done}</span>
+            <span class="loot-stat-lbl">Wichtige Q1/Q2-Treffer</span>
+          </div>
+          <div class="loot-stat">
+            <span class="loot-stat-val" style="color:var(--q3-accent);">${ws.berryEarned.toLocaleString('de-DE')} ฿</span>
+            <span class="loot-stat-lbl">Berry diese Woche</span>
+          </div>
+          <div class="loot-stat">
+            <span class="loot-stat-val" style="color:var(--q2-accent);">${ws.focusMinutes} Min.</span>
+            <span class="loot-stat-lbl">Haki-Fokuszeit</span>
+          </div>
+        </div>
+        <button id="loot-to-shop" type="button" class="btn-primary" style="height:36px; justify-content:center;">Zum Berry-Shop (฿ ${r.berry.toLocaleString('de-DE')})</button>
+      `;
+
+      document.getElementById('loot-to-shop').addEventListener('click', () => {
+        document.getElementById('loot-modal').classList.add('hidden');
+        renderShopModal();
+        document.getElementById('shop-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('loot-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('rpg-boss-box').addEventListener('click', () => openLootModal(false));
+    document.getElementById('loot-modal-close').addEventListener('click', () => {
+      document.getElementById('loot-modal').classList.add('hidden');
+    });
+
+    /* --- Unsichtbare URL-Trigger für NFC-Tags & iOS Kurzbefehle --- */
+    function handleUrlTriggers() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (!params.toString()) return;
+
+        const viewParam = params.get('view');
+        if (viewParam === 'matrix' || viewParam === 'kanban') {
+          state.view = viewParam;
+          render();
+        }
+
+        const focusParam = params.get('focus');
+        if (focusParam) {
+          const mins = parseInt(focusParam, 10) || 25;
+          if (state.rpg && state.rpg.admiralUnlocked) {
+            state.theme = 'admiral';
+          } else {
+            state.theme = 'dark';
+          }
+          render();
+          setPomoDuration(mins);
+          document.getElementById('pomo-modal').classList.remove('hidden');
+          startPomo();
+          showToast(`⚡ NFC-Fokus gestartet (${mins} Min.)`, 'success');
+        }
+
+        const questParam = params.get('quest');
+        if (questParam) {
+          const sq = SIDE_QUESTS.find(q => q.id === `sq_${questParam}` || q.id === questParam);
+          if (sq) {
+            pomo.pinnedTaskId = null;
+            pomo.pinnedLabel = sq.title;
+            setPomoDuration(15);
+            document.getElementById('pomo-modal').classList.remove('hidden');
+            startPomo();
+            showToast(`🎯 Quest gestartet: ${sq.title}`, 'success');
+          }
+        }
+
+        if (params.get('next') === '1') {
+          openNextMoveModal(null);
+        }
+      } catch (_) {}
+    }
+
+    /* =========================================================================
        START
        ========================================================================= */
     loadState();
     ensureRpgState();
     render();
+    updatePomoUI();
+    handleUrlTriggers();
     runBackgroundChecks();
     setInterval(runBackgroundChecks, 30000);
     initCloudSync();
