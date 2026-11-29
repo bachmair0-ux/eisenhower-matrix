@@ -1886,6 +1886,202 @@
         padding-top: calc(max(var(--sat), 47px) + 4px);
       }
     }
+
+    /* =========================================================================
+       11. MARINE RPG-SYSTEM, ADMIRAL-THEME & BERRY-SHOP
+       ========================================================================= */
+    html[data-theme="admiral"] {
+      color-scheme: dark;
+      --bg-app: #0E0C0B;
+      --bg-surface: #1A1512;
+      --bg-column: #14100E;
+      --bg-header: rgba(14, 12, 11, 0.88);
+      --bg-control: rgba(255, 138, 0, 0.14);
+      --bg-control-hover: rgba(255, 138, 0, 0.24);
+      --bg-input: #14100E;
+      --border: #2E221B;
+      --border-strong: #4A3426;
+      --text-primary: #FFF7ED;
+      --text-secondary: #C2A894;
+      --text-tertiary: #8A7160;
+      --q1-accent: #FF5500;
+      --q1-tint: #2D160C;
+      --q2-accent: #F59E0B;
+      --q2-tint: #291E0D;
+      --q3-accent: #D97706;
+      --q3-tint: #261A0C;
+      --q4-accent: #78716C;
+      --q4-tint: #1F1C1A;
+      --st-pending: #A8A29E;
+      --st-pending-tint: rgba(168, 162, 158, 0.16);
+      --st-progress: #FB923C;
+      --st-progress-tint: rgba(251, 146, 60, 0.18);
+      --st-rework: #FBBF24;
+      --st-rework-tint: rgba(251, 191, 36, 0.18);
+      --st-done: #F59E0B;
+      --st-done-tint: rgba(245, 158, 11, 0.18);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border);
+      --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.48), 0 0 0 1px var(--border-strong);
+      --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border);
+      --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border);
+      --backdrop: rgba(0, 0, 0, 0.62);
+      --focus-ring: rgba(255, 107, 0, 0.4);
+    }
+
+    .rpg-hud {
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr auto;
+      gap: 12px;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .rpg-rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .rpg-rank-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--q2-accent);
+      background: var(--q2-tint);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .rpg-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-control);
+      overflow: hidden;
+    }
+
+    .rpg-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--q2-accent);
+      transition: width 0.3s ease;
+    }
+    .rpg-bar-fill.boss { background: var(--q1-accent); }
+
+    .rpg-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .berry-pill {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--q3-tint);
+      border: 1px solid rgba(194, 139, 55, 0.4);
+      color: var(--q3-accent);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .berry-pill:hover { filter: brightness(1.06); }
+    .berry-pill:active { transform: scale(0.97); }
+    .berry-pill.negative {
+      background: var(--q1-tint);
+      color: var(--q1-accent);
+      border-color: var(--q1-accent);
+    }
+
+    .cal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .cal-events-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cal-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-control);
+      color: var(--text-primary);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cal-pill.uni {
+      background: var(--q2-tint);
+      color: var(--q2-accent);
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .shop-card {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shop-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .shop-card-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .shop-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 768px) {
+      .rpg-hud { grid-template-columns: 1fr; gap: 10px; }
+      .rpg-actions { justify-content: space-between; }
+    }
   </style>
 </head>
 <body>
@@ -1984,6 +2180,48 @@
 
   <!-- Hauptbereich -->
   <main class="workspace">
+    <!-- Marine RPG-HUD (Rang, Wochen-Boss, Berry & Aktionen) -->
+    <section id="rpg-hud" class="rpg-hud" aria-label="Marine Status">
+      <div>
+        <div class="rpg-rank-row">
+          <span id="rpg-rank-badge" class="rpg-rank-badge">⚓ Kajütenjunge · Lv. 1</span>
+          <span id="rpg-xp-label" class="tabular" style="font-size:11px; color:var(--text-secondary);">0 / 500 XP</span>
+        </div>
+        <div class="rpg-bar-track"><div id="rpg-xp-bar" class="rpg-bar-fill" style="width:0%;"></div></div>
+        <div id="rpg-buffs-row" style="font-size:11px; color:var(--text-secondary); margin-top:5px;"></div>
+      </div>
+
+      <div>
+        <div class="rpg-rank-row">
+          <span id="rpg-boss-name" style="font-size:12px; font-weight:600;">☠️ Wochen-Boss</span>
+          <span id="rpg-boss-hp" class="tabular" style="font-size:11px; color:var(--q1-accent); font-weight:600;">1000 / 1000 HP</span>
+        </div>
+        <div class="rpg-bar-track"><div id="rpg-boss-bar" class="rpg-bar-fill boss" style="width:100%;"></div></div>
+      </div>
+
+      <div class="rpg-actions">
+        <button id="btn-open-shop" type="button" class="berry-pill" title="Berry-Shop &amp; Kopfgeld-Quests öffnen">
+          <span>฿</span><span id="rpg-berry-val">0</span>
+        </button>
+        <button id="btn-landgang" type="button" class="icon-btn" title="Wöchentlicher Landgang (1x/Woche: Chill &amp; Freunde = 0 ฿)">
+          <span>🏝️ Landgang</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Heute im Kalender (Thabella .ics & iCloud Kurzbefehl) -->
+    <section id="cal-strip" class="cal-strip">
+      <div class="cal-events-list" id="cal-events-list">
+        <span style="color:var(--text-secondary);">📅 Heute keine Kalender-Termine geladen</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="btn-spawn-uni-quests" type="button" class="micro-action" style="color:var(--q2-accent);">✦ Vorlesungs-Quests prüfen</button>
+        <label class="micro-action" style="cursor:pointer;">
+          <span>.ics laden</span>
+          <input id="input-ics-upload" type="file" accept=".ics,text/calendar" class="hidden" />
+        </label>
+      </div>
+    </section>
     <!-- Sub-Leiste: Ansichts-Titel, Smart-View-Chips, Kategorien, Matrix-Option -->
     <div class="subbar">
       <div class="view-title-group">
@@ -2437,6 +2675,33 @@
     </div>
   </div>
 
+  <!-- Modal: Berry-Shop, Kopfgeld-Quests & Power-Ups -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title">
+    <div class="modal-panel" style="max-width:680px;">
+      <div class="modal-header">
+        <h2 id="shop-modal-title" class="modal-title">Berry-Shop &amp; Kopfgeld-Quests</h2>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="shop-berry-display" class="berry-pill" style="height:26px; font-size:12px;">฿ 0</span>
+          <button id="shop-modal-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="pop-section-label">🎯 Schnelle Kopfgeld-Quests (10–15 Min. für zwischendurch)</div>
+          <div id="side-quests-grid" class="shop-grid"></div>
+        </div>
+        <div>
+          <div class="pop-section-label">🍻 Real-Life Belohnungen (Vorschuss bis -1.500 ฿ möglich)</div>
+          <div id="rl-shop-grid" class="shop-grid"></div>
+        </div>
+        <div>
+          <div class="pop-section-label">⚡ Marine Power-Ups &amp; Admiral-Theme</div>
+          <div id="powerup-shop-grid" class="shop-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Native iOS Bottom Tab Bar (nur iPhone <= 768px) -->
   <nav class="mobile-tabbar" aria-label="Hauptnavigation">
     <button type="button" class="m-tab active" data-m-view="kanban">
@@ -2693,6 +2958,7 @@
     let db = null;
     let currentUser = null;
     let unsubscribeCloud = null;
+    let unsubscribeCalendar = null;
     let isApplyingRemote = false;
 
     /* =========================================================================
@@ -2710,7 +2976,8 @@
           state.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
           state.recurringTemplates = Array.isArray(parsed.recurringTemplates) ? parsed.recurringTemplates : [];
           state.alertedMap = parsed.alertedMap || {};
-          state.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+          state.theme = (parsed.theme === 'dark' || parsed.theme === 'admiral') ? parsed.theme : 'light';
+          state.rpg = parsed.rpg || null;
           state.soundEnabled = parsed.soundEnabled !== false;
           state.view = parsed.view === 'matrix' ? 'matrix' : 'kanban';
           state.sortBy = parsed.sortBy || 'manual';
@@ -2737,6 +3004,7 @@
         view: state.view,
         sortBy: state.sortBy,
         hideDoneInMatrix: state.hideDoneInMatrix,
+        rpg: state.rpg,
         updatedAt: Date.now()
       };
       try {
@@ -2761,6 +3029,7 @@
           recurringTemplates: payload.recurringTemplates,
           notifications: payload.notifications,
           theme: payload.theme,
+          rpg: payload.rpg,
           updatedAt: payload.updatedAt
         }, { merge: true });
         if (dot) dot.className = 'sync-dot synced';
@@ -3135,6 +3404,7 @@
       tpl.lastCompletedAt = Date.now();
       tpl.nextSpawnAt = computeNextSpawnTimestamp(tpl, Date.now());
 
+      rewardTaskCompletion(task, true);
       playSound('done');
       showToast(
         `„${task.title}“ erledigt & entfernt · kehrt zurück: ${formatShortSpawnDate(tpl.nextSpawnAt)}`,
@@ -3184,7 +3454,7 @@
         if (handleRecurringCompletion(task)) return;
         task.kanbanStatus = 'done';
         if (prevStatus !== 'done') {
-          showToast(`„${task.title}“ abgeschlossen`, 'success');
+          rewardTaskCompletion(task, false);
           playSound('done');
         }
       } else if (prevStatus === 'done' || wasFromDoneTrigger) {
@@ -3252,7 +3522,7 @@
         task.progress = 100;
         task.kanbanStatus = 'done';
         task.updatedAt = Date.now();
-        showToast(`„${task.title}“ als Fertig markiert`, 'success');
+        rewardTaskCompletion(task, false);
         playSound('done');
       }
       persistState();
@@ -3294,6 +3564,7 @@
         }
         task.progress = 100;
         task.subtasks.forEach(s => { s.completed = true; });
+        rewardTaskCompletion(task, false);
       } else if (targetStatus === 'in_progress') {
         if (task.progress === 0) task.progress = 15;
         if (task.progress === 100) {
@@ -4027,8 +4298,9 @@
     function render() {
       // Theme
       document.documentElement.setAttribute('data-theme', state.theme);
-      document.getElementById('meta-theme-color').setAttribute('content', state.theme === 'dark' ? '#161618' : '#F5F5F7');
-      document.getElementById('theme-icon-sun').classList.toggle('hidden', state.theme === 'dark');
+      const themeColor = state.theme === 'admiral' ? '#0E0C0B' : (state.theme === 'dark' ? '#161618' : '#F5F5F7');
+      document.getElementById('meta-theme-color').setAttribute('content', themeColor);
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', state.theme !== 'light');
       document.getElementById('theme-icon-moon').classList.toggle('hidden', state.theme === 'light');
 
       // Sound-Toggle Icon
@@ -4105,6 +4377,7 @@
       if (!document.getElementById('filter-popover').classList.contains('hidden')) renderFilterPopover();
       if (!document.getElementById('sort-popover').classList.contains('hidden')) renderSortPopover();
       if (!document.getElementById('notif-popover').classList.contains('hidden')) renderNotifPopover();
+      renderRpgHud();
     }
 
     /* =========================================================================
@@ -4837,7 +5110,12 @@
     });
 
     document.getElementById('btn-theme').addEventListener('click', () => {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      if (state.rpg && state.rpg.admiralUnlocked) {
+        const order = ['light', 'dark', 'admiral'];
+        state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+      } else {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      }
       persistState();
       render();
     });
@@ -4849,7 +5127,7 @@
     document.addEventListener('click', e => {
       if (!e.target.closest('.popover-anchor') && !e.target.closest('.popover')) closeAllPopovers();
     });
-    ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal'].forEach(id => {
+    ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal'].forEach(id => {
       const m = document.getElementById(id);
       m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
     });
@@ -4867,7 +5145,7 @@
           render();
         } else {
           closeAllPopovers();
-          ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal'].forEach(id => {
+          ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal'].forEach(id => {
             document.getElementById(id).classList.add('hidden');
           });
         }
@@ -4925,6 +5203,7 @@
           updateAccountModalUI(currentUser);
 
           if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
+          if (unsubscribeCalendar) { unsubscribeCalendar(); unsubscribeCalendar = null; }
           if (currentUser) {
             const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
             unsubscribeCloud = onSnapshot(ref, snap => {
@@ -4938,10 +5217,25 @@
               if (Array.isArray(data.categories) && data.categories.length > 0) state.categories = data.categories;
               if (Array.isArray(data.notifications)) state.notifications = data.notifications;
               if (Array.isArray(data.recurringTemplates)) state.recurringTemplates = data.recurringTemplates;
+              if (data.rpg) state.rpg = data.rpg;
               if (data.theme) state.theme = data.theme;
               persistState(false);
               render();
               isApplyingRemote = false;
+            });
+
+            // Live-Empfänger für iOS Kurzbefehl (iCloud & Thabella -> Firestore)
+            const calRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'calendar_today');
+            unsubscribeCalendar = onSnapshot(calRef, snap => {
+              if (!snap.exists()) return;
+              const cData = snap.data();
+              if (Array.isArray(cData.events)) {
+                ensureRpgState();
+                state.rpg.calendarEvents = cData.events;
+                persistState(false);
+                renderRpgHud();
+                spawnUniDailyQuests(true);
+              }
             });
           }
         });
@@ -5540,7 +5834,8 @@
           exportedAt: new Date().toISOString(),
           tasks: state.tasks,
           categories: state.categories,
-          recurringTemplates: state.recurringTemplates
+          recurringTemplates: state.recurringTemplates,
+          rpg: state.rpg
         };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -5567,6 +5862,7 @@
           if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
           if (Array.isArray(parsed.categories) && parsed.categories.length) state.categories = parsed.categories;
           if (Array.isArray(parsed.recurringTemplates)) state.recurringTemplates = parsed.recurringTemplates;
+          if (parsed.rpg) state.rpg = parsed.rpg;
           persistState();
           render();
           document.getElementById('account-modal').classList.add('hidden');
@@ -5580,9 +5876,402 @@
     });
 
     /* =========================================================================
+       MARINE RPG-ENGINE, BERRY-SHOP, REGELWERK & KALENDER-SYNC
+       ========================================================================= */
+    const MARINE_RANKS = [
+      { minXp: 0, title: 'Kajütenjunge' },
+      { minXp: 500, title: 'Matrose' },
+      { minXp: 1200, title: 'Unteroffizier' },
+      { minXp: 2200, title: 'Leutnant' },
+      { minXp: 3500, title: 'Kapitän' },
+      { minXp: 5200, title: 'Kommodore' },
+      { minXp: 7500, title: 'Konteradmiral' },
+      { minXp: 10500, title: 'Vizeadmiral' },
+      { minXp: 15000, title: 'Admiral' },
+      { minXp: 22000, title: 'Großadmiral' }
+    ];
+
+    const WEEKLY_BOSSES = [
+      'Buggy der Clown', 'Arlong', 'Sir Crocodile', 'Rob Lucci',
+      'Don Quichotte de Flamingo', 'Charlotte Katakuri', 'Kaido'
+    ];
+
+    const SIDE_QUESTS = [
+      { id: 'sq_guitar', title: '15 Min. gezielt Gitarre üben', desc: 'Riff, Technik oder Song-Part sauber üben', berry: 250, xp: 60, dmg: 80 },
+      { id: 'sq_clean', title: '10 Min. Wohnung / Küche klar Schiff', desc: 'Kurz aufräumen, Spüle oder Schreibtisch', berry: 200, xp: 40, dmg: 60 },
+      { id: 'sq_move', title: '15 Min. Dehnen / kurzes Workout', desc: 'Kurz rausgehen, Mobility oder paar Sätze', berry: 250, xp: 60, dmg: 80 },
+      { id: 'sq_study', title: '15 Min. Stoff wiederholen', desc: 'Vorlesungsnotizen durchgehen oder Karteikarten', berry: 250, xp: 75, dmg: 90 }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: 'rl_anime', group: 'rl', title: '1 Folge Anime / 30 Min. YT', desc: 'Entspannt im Bett schauen – komplett verdient.', price: 400, landgangFree: true },
+      { id: 'rl_solo', group: 'rl', title: 'Guilt-Free Solo-Pass', desc: 'Bewusst & ohne schlechtes Gewissen.', price: 600, landgangFree: false },
+      { id: 'rl_binge', group: 'rl', title: 'Bett-Chill-Abend (2 Std.)', desc: 'Feierabend-Loot für Anime oder YouTube.', price: 1200, landgangFree: true },
+      { id: 'rl_jam', group: 'rl', title: 'Freies Jammen (Gitarre)', desc: 'Einfach klimpern (Üben als Quest ist gratis + gibt ฿).', price: 300, landgangFree: true },
+      { id: 'rl_bar', group: 'rl', title: 'Mit Freunden in eine Bar', desc: 'Sozialer Abend – Vorschuss erlaubt.', price: 3500, landgangFree: true },
+      { id: 'rl_weed', group: 'rl', title: 'Bewusster Konsum (Kiffen)', desc: 'Kein Vorschuss möglich. Jede freie Woche gibt +10 % Clear-Mind-Haki.', price: 2800, noCredit: true, isClearMindItem: true },
+      { id: 'pw_shield', group: 'pw', title: 'Seestein-Schild (Streak-Freeze)', desc: 'Friert deine Routinen bei Krankheit/Stress ein.', price: 1000 },
+      { id: 'pw_haki', group: 'pw', title: 'Haki-Boost (2x XP & Boss-DMG)', desc: 'Aktiviert für 2 Stunden doppelte Belohnung.', price: 800 },
+      { id: 'pw_buster', group: 'pw', title: 'Buster Call (-250 Boss-HP)', desc: 'Sofortiger massiver Schaden am Wochen-Boss.', price: 1200 },
+      { id: 'pw_admiral', group: 'pw', title: 'Admiral-Theme (Dark-Orange)', desc: 'Schaltet den kontrastreichen Anime-Look frei.', price: 1500, oneTime: true }
+    ];
+
+    function getWeekKey() {
+      const d = new Date();
+      const day = d.getDay() || 7;
+      d.setDate(d.getDate() + 4 - day);
+      const yearStart = new Date(d.getFullYear(), 0, 1);
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getFullYear()}-W${weekNo}`;
+    }
+
+    function ensureRpgState() {
+      if (!state.rpg) {
+        state.rpg = {
+          xp: 0,
+          berry: 300,
+          bossWeek: getWeekKey(),
+          bossHp: 1000,
+          bossMaxHp: 1000,
+          bossDefeated: false,
+          hakiUntil: 0,
+          shields: 1,
+          admiralUnlocked: false,
+          lastClearMindPurchase: Date.now(),
+          landgangWeek: '',
+          landgangDate: '',
+          boardClearDate: '',
+          calendarEvents: [],
+          spawnedUniDates: {}
+        };
+      }
+      if (!state.rpg.spawnedUniDates) state.rpg.spawnedUniDates = {};
+      if (!Array.isArray(state.rpg.calendarEvents)) state.rpg.calendarEvents = [];
+
+      const wk = getWeekKey();
+      if (state.rpg.bossWeek !== wk) {
+        state.rpg.bossWeek = wk;
+        state.rpg.bossHp = 1000;
+        state.rpg.bossMaxHp = 1000;
+        state.rpg.bossDefeated = false;
+      }
+    }
+
+    function getClearMindBonus() {
+      ensureRpgState();
+      const weeksClean = Math.floor((Date.now() - (state.rpg.lastClearMindPurchase || Date.now())) / (7 * 86400000));
+      return Math.min(0.5, Math.max(0, weeksClean * 0.1));
+    }
+
+    function getMarineRank(xp) {
+      let current = MARINE_RANKS[0];
+      let next = MARINE_RANKS[1];
+      for (let i = 0; i < MARINE_RANKS.length; i++) {
+        if (xp >= MARINE_RANKS[i].minXp) {
+          current = MARINE_RANKS[i];
+          next = MARINE_RANKS[i + 1] || null;
+        }
+      }
+      const level = Math.floor(xp / 250) + 1;
+      return { ...current, next, level };
+    }
+
+    function checkBoardClearBonus() {
+      ensureRpgState();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (state.rpg.boardClearDate === todayStr) return;
+      const openImportant = state.tasks.filter(t => (t.eisenhowerQuadrant === 'q1' || t.eisenhowerQuadrant === 'q2') && t.kanbanStatus !== 'done');
+      if (state.tasks.length > 0 && openImportant.length === 0) {
+        state.rpg.boardClearDate = todayStr;
+        state.rpg.berry += 600;
+        showToast('🌊 Freie See! Alle Q1/Q2 erledigt → +600 ฿ Bonus!', 'success');
+      }
+    }
+
+    function grantReward({ berry = 0, xp = 0, dmg = 0, label = '', silentToast = false }) {
+      ensureRpgState();
+      const hakiMult = Date.now() < state.rpg.hakiUntil ? 2 : 1;
+      const clearMult = 1 + getClearMindBonus();
+      const finalBerry = Math.round(berry * clearMult);
+      const finalXp = Math.round(xp * hakiMult * clearMult);
+      const finalDmg = Math.round(dmg * hakiMult);
+
+      const oldRank = getMarineRank(state.rpg.xp).title;
+      state.rpg.berry += finalBerry;
+      state.rpg.xp += finalXp;
+      const newRank = getMarineRank(state.rpg.xp).title;
+
+      if (finalDmg > 0 && !state.rpg.bossDefeated) {
+        state.rpg.bossHp = Math.max(0, state.rpg.bossHp - finalDmg);
+        if (state.rpg.bossHp === 0) {
+          state.rpg.bossDefeated = true;
+          state.rpg.berry += 1000;
+          playSound('done');
+          showToast('🏆 Wochen-Boss besiegt! +1.000 ฿ Boss-Loot!', 'success');
+        }
+      }
+
+      if (oldRank !== newRank) {
+        playSound('done');
+        showToast(`⚓ Beförderung! Du bist jetzt ${newRank}!`, 'success');
+      } else if (label && !silentToast) {
+        showToast(`${label}: +${finalBerry} ฿ · +${finalXp} XP`, 'success');
+      }
+
+      checkBoardClearBonus();
+      renderRpgHud();
+    }
+
+    function rewardTaskCompletion(task, isRecurring = false) {
+      if (!task) return;
+      if (!isRecurring && task.rewarded) {
+        showToast(`„${task.title}“ abgeschlossen`, 'success');
+        return;
+      }
+      task.rewarded = true;
+      const rewards = {
+        q1: { berry: 400, xp: 120, dmg: 180 },
+        q2: { berry: 300, xp: 100, dmg: 120 },
+        q3: { berry: 80, xp: 30, dmg: 40 },
+        q4: { berry: 30, xp: 10, dmg: 15 }
+      };
+      const rw = task.isUniDaily
+        ? { berry: 350, xp: 130, dmg: 180 }
+        : (isRecurring ? { berry: 180, xp: 70, dmg: 90 } : (rewards[task.eisenhowerQuadrant] || rewards.q2));
+      grantReward({ ...rw, label: `„${task.title}“`, silentToast: isRecurring });
+    }
+
+    function renderRpgHud() {
+      ensureRpgState();
+      const r = state.rpg;
+      const rank = getMarineRank(r.xp);
+      const badgeEl = document.getElementById('rpg-rank-badge');
+      if (!badgeEl) return;
+
+      badgeEl.textContent = `⚓ ${rank.title} · Lv. ${rank.level}`;
+      const nextXp = rank.next ? rank.next.minXp : rank.minXp;
+      const pct = rank.next ? Math.min(100, Math.round(((r.xp - rank.minXp) / (nextXp - rank.minXp)) * 100)) : 100;
+      document.getElementById('rpg-xp-label').textContent = rank.next ? `${r.xp} / ${nextXp} XP` : `${r.xp} XP (MAX)`;
+      document.getElementById('rpg-xp-bar').style.width = `${pct}%`;
+
+      const bossIdx = parseInt((r.bossWeek || '2026-W1').split('W')[1] || '1', 10) % WEEKLY_BOSSES.length;
+      document.getElementById('rpg-boss-name').textContent = r.bossDefeated
+        ? `🏆 ${WEEKLY_BOSSES[bossIdx]} besiegt`
+        : `☠️ ${WEEKLY_BOSSES[bossIdx]}`;
+      document.getElementById('rpg-boss-hp').textContent = `${r.bossHp} / ${r.bossMaxHp} HP`;
+      document.getElementById('rpg-boss-bar').style.width = `${Math.round((r.bossHp / r.bossMaxHp) * 100)}%`;
+
+      const berryBtn = document.getElementById('btn-open-shop');
+      berryBtn.classList.toggle('negative', r.berry < 0);
+      document.getElementById('rpg-berry-val').textContent = r.berry.toLocaleString('de-DE');
+
+      const buffs = [];
+      if (Date.now() < r.hakiUntil) buffs.push('⚡ Haki-Boost (2x)');
+      const cm = Math.round(getClearMindBonus() * 100);
+      if (cm > 0) buffs.push(`🧠 Clear Mind +${cm}%`);
+      if (r.shields > 0) buffs.push(`🛡️ ${r.shields}x Schild`);
+      if (r.landgangDate === new Date().toISOString().slice(0, 10)) buffs.push('🏝️ Landgang aktiv (0 ฿)');
+      document.getElementById('rpg-buffs-row').textContent = buffs.join(' · ') || 'Erledige Q1/Q2-Tasks für Berry & Boss-Schaden';
+
+      renderCalendarStrip();
+    }
+
+    function renderShopModal() {
+      ensureRpgState();
+      const r = state.rpg;
+      const isLandgang = r.landgangDate === new Date().toISOString().slice(0, 10);
+      document.getElementById('shop-berry-display').textContent = `฿ ${r.berry.toLocaleString('de-DE')}`;
+
+      const sqGrid = document.getElementById('side-quests-grid');
+      sqGrid.innerHTML = '';
+      for (const sq of SIDE_QUESTS) {
+        const el = document.createElement('div');
+        el.className = 'shop-card';
+        el.innerHTML = `
+          <div><div class="shop-card-title">${esc(sq.title)}</div><div class="shop-card-desc">${esc(sq.desc)}</div></div>
+          <div class="shop-card-foot">
+            <span class="tabular" style="font-size:12px; font-weight:600; color:var(--st-done);">+${sq.berry} ฿</span>
+            <button type="button" class="btn-primary" style="height:26px; font-size:11px;">Erledigt</button>
+          </div>`;
+        el.querySelector('button').addEventListener('click', () => {
+          playSound('done');
+          grantReward({ berry: sq.berry, xp: sq.xp, dmg: sq.dmg, label: sq.title });
+          persistState();
+          renderShopModal();
+        });
+        sqGrid.append(el);
+      }
+
+      const renderItems = (containerId, group) => {
+        const grid = document.getElementById(containerId);
+        grid.innerHTML = '';
+        for (const item of SHOP_ITEMS.filter(i => i.group === group)) {
+          const price = (isLandgang && item.landgangFree) ? 0 : item.price;
+          const owned = item.id === 'pw_admiral' && r.admiralUnlocked;
+          const el = document.createElement('div');
+          el.className = 'shop-card';
+          el.innerHTML = `
+            <div><div class="shop-card-title">${esc(item.title)}</div><div class="shop-card-desc">${esc(item.desc)}</div></div>
+            <div class="shop-card-foot">
+              <span class="tabular" style="font-size:12px; font-weight:700; color:var(--q3-accent);">${owned ? 'Freigeschaltet' : price.toLocaleString('de-DE') + ' ฿'}</span>
+              <button type="button" class="btn-ghost" style="height:26px; font-size:11px;">${owned ? (state.theme === 'admiral' ? 'Deaktivieren' : 'Aktivieren') : 'Einlösen'}</button>
+            </div>`;
+          el.querySelector('button').addEventListener('click', () => buyShopItem(item, price));
+          grid.append(el);
+        }
+      };
+      renderItems('rl-shop-grid', 'rl');
+      renderItems('powerup-shop-grid', 'pw');
+    }
+
+    function buyShopItem(item, price) {
+      ensureRpgState();
+      const r = state.rpg;
+      if (item.id === 'pw_admiral' && r.admiralUnlocked) {
+        state.theme = state.theme === 'admiral' ? 'dark' : 'admiral';
+        persistState();
+        render();
+        renderShopModal();
+        showToast(state.theme === 'admiral' ? '🔥 Admiral-Theme aktiviert!' : 'Standard-Dark-Mode aktiv');
+        return;
+      }
+      if (item.noCredit && r.berry < price) {
+        showToast('Kein Vorschuss für dieses Item – erst Berry verdienen!', 'critical');
+        return;
+      }
+      if (!item.noCredit && (r.berry - price) < -1500) {
+        showToast('Marine-Vorschuss-Limit (-1.500 ฿) erreicht!', 'warn');
+        return;
+      }
+      r.berry -= price;
+      if (item.isClearMindItem) r.lastClearMindPurchase = Date.now();
+      if (item.id === 'pw_shield') r.shields += 1;
+      if (item.id === 'pw_haki') r.hakiUntil = Date.now() + 2 * 3600 * 1000;
+      if (item.id === 'pw_buster') grantReward({ dmg: 250 });
+      if (item.id === 'pw_admiral') { r.admiralUnlocked = true; state.theme = 'admiral'; }
+
+      playSound('subtask');
+      persistState();
+      render();
+      renderShopModal();
+      showToast(`Eingelöst: ${item.title}`, 'success');
+    }
+
+    function parseIcsEvents(icsText) {
+      const unfolded = icsText.replace(/?
+[ 	]/g, '');
+      const events = [];
+      const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
+      for (const b of blocks) {
+        const sumMatch = b.match(/SUMMARY(?:;[^:]*)?:([^
+]+)/);
+        const dtMatch = b.match(/DTSTART(?:;[^:]*)?:(\d{8})(?:T(\d{4}))?/);
+        if (!sumMatch || !dtMatch) continue;
+        const dStr = dtMatch[1];
+        const dateIso = `${dStr.slice(0, 4)}-${dStr.slice(4, 6)}-${dStr.slice(6, 8)}`;
+        const timeStr = dtMatch[2] ? `${dtMatch[2].slice(0, 2)}:${dtMatch[2].slice(2, 4)}` : 'Ganztägig';
+        const cleanTitle = sumMatch[1].replace(/\,/g, ',').replace(/\n/g, ' ').trim();
+        events.push({ title: cleanTitle, date: dateIso, time: timeStr });
+      }
+      return events;
+    }
+
+    function renderCalendarStrip() {
+      const list = document.getElementById('cal-events-list');
+      if (!list) return;
+      ensureRpgState();
+      const today = new Date().toISOString().slice(0, 10);
+      const todays = (state.rpg.calendarEvents || []).filter(e => e.date === today);
+      if (todays.length === 0) {
+        list.innerHTML = `<span style="color:var(--text-secondary);">📅 Heute keine Termine (.ics laden oder iCloud-Kurzbefehl ausführen)</span>`;
+        return;
+      }
+      list.innerHTML = todays.map(e => `<span class="cal-pill uni">📅 ${esc(e.time)} ${esc(e.title)}</span>`).join('');
+    }
+
+    function spawnUniDailyQuests(silent = false) {
+      ensureRpgState();
+      const today = new Date().toISOString().slice(0, 10);
+      const todays = (state.rpg.calendarEvents || []).filter(e => e.date === today);
+      let created = 0;
+      for (const ev of todays) {
+        const key = `${today}_${ev.title}`;
+        if (state.rpg.spawnedUniDates[key]) continue;
+        state.rpg.spawnedUniDates[key] = true;
+        state.tasks.unshift({
+          id: uid('task'),
+          title: `Nachbereiten & Einträge abschreiben: ${ev.title}`,
+          description: `Automatische Vorlesungs-Daily-Quest (${ev.time}). Bringt +350 ฿ & kritischen Boss-Treffer.`,
+          deadline: new Date().setHours(23, 59, 0, 0),
+          updatedAt: Date.now(),
+          order: -500,
+          subtasks: [
+            { id: uid('st'), title: 'Hochgeladene Einträge abschreiben / sichern', completed: false },
+            { id: uid('st'), title: 'Stoff 15 Min. wiederholen', completed: false }
+          ],
+          progress: 0,
+          kanbanStatus: 'pending',
+          eisenhowerQuadrant: 'q2',
+          isQuadrantLocked: false,
+          categoryId: 'cat_uni',
+          isCategoryLocked: true,
+          isUniDaily: true
+        });
+        created++;
+      }
+      if (created > 0) {
+        normalizeOrder();
+        persistState();
+        render();
+        showToast(`✦ ${created} Vorlesungs-Daily-Quest(s) erstellt!`, 'success');
+      } else if (!silent) {
+        showToast('Alle heutigen Vorlesungs-Quests sind bereits im Board.');
+      }
+    }
+
+    document.getElementById('btn-open-shop').addEventListener('click', () => {
+      renderShopModal();
+      document.getElementById('shop-modal').classList.remove('hidden');
+    });
+    document.getElementById('shop-modal-close').addEventListener('click', () => {
+      document.getElementById('shop-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-landgang').addEventListener('click', () => {
+      ensureRpgState();
+      const wk = getWeekKey();
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.rpg.landgangWeek === wk && state.rpg.landgangDate !== today) {
+        showToast('Dein Landgang für diese Woche wurde schon genutzt!', 'warn');
+        return;
+      }
+      state.rpg.landgangWeek = wk;
+      state.rpg.landgangDate = today;
+      persistState();
+      renderRpgHud();
+      showToast('🏝️ Landgang aktiviert! Entspannung & Freunde kosten heute 0 ฿.', 'success');
+    });
+    document.getElementById('btn-spawn-uni-quests').addEventListener('click', () => spawnUniDailyQuests(false));
+    document.getElementById('input-ics-upload').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        ensureRpgState();
+        state.rpg.calendarEvents = parseIcsEvents(String(ev.target.result || ''));
+        persistState();
+        renderRpgHud();
+        spawnUniDailyQuests(false);
+        showToast(`Kalender geladen (${state.rpg.calendarEvents.length} Termine)`, 'success');
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    /* =========================================================================
        START
        ========================================================================= */
     loadState();
+    ensureRpgState();
     render();
     runBackgroundChecks();
     setInterval(runBackgroundChecks, 30000);
