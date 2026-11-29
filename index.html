@@ -1973,6 +1973,7 @@
       transition: width 0.3s ease;
     }
     .rpg-bar-fill.boss { background: var(--q1-accent); }
+    .rpg-bar-fill.raid { background: linear-gradient(90deg, #F59E0B, #EF4444); }
 
     .rpg-actions {
       display: flex;
@@ -6069,20 +6070,34 @@
        ========================================================================= */
     const MARINE_RANKS = [
       { minXp: 0, title: 'Kajütenjunge' },
-      { minXp: 500, title: 'Matrose' },
-      { minXp: 1200, title: 'Unteroffizier' },
-      { minXp: 2200, title: 'Leutnant' },
-      { minXp: 3500, title: 'Kapitän' },
-      { minXp: 5200, title: 'Kommodore' },
-      { minXp: 7500, title: 'Konteradmiral' },
-      { minXp: 10500, title: 'Vizeadmiral' },
-      { minXp: 15000, title: 'Admiral' },
-      { minXp: 22000, title: 'Großadmiral' }
+      { minXp: 250, title: 'Matrose' },
+      { minXp: 600, title: 'Gefreiter' },
+      { minXp: 1050, title: 'Obergefreiter' },
+      { minXp: 1600, title: 'Unteroffizier' },
+      { minXp: 2250, title: 'Bootsmann' },
+      { minXp: 3000, title: 'Stabsbootsmann' },
+      { minXp: 3900, title: 'Fähnrich' },
+      { minXp: 4950, title: 'Leutnant zur See' },
+      { minXp: 6150, title: 'Oberleutnant' },
+      { minXp: 7500, title: 'Kapitänleutnant' },
+      { minXp: 9050, title: 'Korvettenkapitän' },
+      { minXp: 10800, title: 'Fregattenkapitän' },
+      { minXp: 12800, title: 'Kapitän' },
+      { minXp: 15100, title: 'Kommodore' },
+      { minXp: 17800, title: 'Konteradmiral' },
+      { minXp: 21000, title: 'Vizeadmiral' },
+      { minXp: 25000, title: 'Admiral' },
+      { minXp: 30000, title: 'Großadmiral' },
+      { minXp: 40000, title: 'Oberbefehlshaber' }
     ];
 
     const WEEKLY_BOSSES = [
       'Buggy der Clown', 'Arlong', 'Sir Crocodile', 'Rob Lucci',
       'Don Quichotte de Flamingo', 'Charlotte Katakuri', 'Kaido'
+    ];
+
+    const KAISER_BOSSES = [
+      'Kaiser Shanks', 'Kaiser Blackbeard', 'Kaiser Big Mom', 'Kaiser Kaido (Hybrid)', 'Kaiser Whitebeard'
     ];
 
     const SIDE_QUESTS = [
@@ -6123,6 +6138,11 @@
           bossHp: 1000,
           bossMaxHp: 1000,
           bossDefeated: false,
+          raidActive: false,
+          raidTier: 0,
+          raidHp: 0,
+          raidMaxHp: 1500,
+          raidsCleared: 0,
           hakiUntil: 0,
           shields: 1,
           admiralUnlocked: false,
@@ -6130,6 +6150,7 @@
           landgangWeek: '',
           landgangDate: '',
           boardClearDate: '',
+          wakeupDate: '',
           calendarEvents: [],
           spawnedUniDates: {},
           weekStats: { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 }
@@ -6138,6 +6159,11 @@
       if (!state.rpg.spawnedUniDates) state.rpg.spawnedUniDates = {};
       if (!Array.isArray(state.rpg.calendarEvents)) state.rpg.calendarEvents = [];
       if (!state.rpg.weekStats) state.rpg.weekStats = { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
+      if (typeof state.rpg.raidActive !== 'boolean') state.rpg.raidActive = false;
+      if (typeof state.rpg.raidTier !== 'number') state.rpg.raidTier = 0;
+      if (typeof state.rpg.raidHp !== 'number') state.rpg.raidHp = 0;
+      if (typeof state.rpg.raidMaxHp !== 'number') state.rpg.raidMaxHp = 1500;
+      if (typeof state.rpg.raidsCleared !== 'number') state.rpg.raidsCleared = 0;
 
       const wk = getWeekKey();
       if (state.rpg.bossWeek !== wk) {
@@ -6145,6 +6171,11 @@
         state.rpg.bossHp = 1000;
         state.rpg.bossMaxHp = 1000;
         state.rpg.bossDefeated = false;
+        state.rpg.raidActive = false;
+        state.rpg.raidTier = 0;
+        state.rpg.raidHp = 0;
+        state.rpg.raidMaxHp = 1500;
+        state.rpg.raidsCleared = 0;
         state.rpg.weekStats = { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
       }
     }
@@ -6195,15 +6226,29 @@
       const newRank = getMarineRank(state.rpg.xp).title;
 
       let justDefeatedBoss = false;
-      if (finalDmg > 0 && !state.rpg.bossDefeated) {
-        state.rpg.bossHp = Math.max(0, state.rpg.bossHp - finalDmg);
-        if (state.rpg.bossHp === 0) {
-          state.rpg.bossDefeated = true;
-          state.rpg.berry += 1000;
-          state.rpg.weekStats.berryEarned += 1000;
-          justDefeatedBoss = true;
-          playSound('done');
-          showToast('🏆 Wochen-Boss besiegt! +1.000 ฿ Boss-Loot!', 'success');
+      if (finalDmg > 0) {
+        if (!state.rpg.bossDefeated) {
+          state.rpg.bossHp = Math.max(0, state.rpg.bossHp - finalDmg);
+          if (state.rpg.bossHp === 0) {
+            state.rpg.bossDefeated = true;
+            state.rpg.berry += 1000;
+            state.rpg.weekStats.berryEarned += 1000;
+            justDefeatedBoss = true;
+            playSound('done');
+            showToast('🏆 Wochen-Boss besiegt! +1.000 ฿ Boss-Loot!', 'success');
+          }
+        } else if (state.rpg.raidActive && state.rpg.raidHp > 0) {
+          state.rpg.raidHp = Math.max(0, state.rpg.raidHp - finalDmg);
+          if (state.rpg.raidHp === 0) {
+            state.rpg.raidActive = false;
+            state.rpg.raidsCleared += 1;
+            const raidLoot = 1000 + (state.rpg.raidTier * 500);
+            state.rpg.berry += raidLoot;
+            state.rpg.weekStats.berryEarned += raidLoot;
+            justDefeatedBoss = true;
+            playSound('done');
+            showToast(`👑 Kaiser-Raid besiegt! +${raidLoot.toLocaleString('de-DE')} ฿ Bonus-Loot!`, 'success');
+          }
         }
       }
 
@@ -6257,11 +6302,23 @@
       document.getElementById('rpg-xp-bar').style.width = `${pct}%`;
 
       const bossIdx = parseInt((r.bossWeek || '2026-W1').split('W')[1] || '1', 10) % WEEKLY_BOSSES.length;
-      document.getElementById('rpg-boss-name').textContent = r.bossDefeated
-        ? `🏆 ${WEEKLY_BOSSES[bossIdx]} besiegt`
-        : `☠️ ${WEEKLY_BOSSES[bossIdx]}`;
-      document.getElementById('rpg-boss-hp').textContent = `${r.bossHp} / ${r.bossMaxHp} HP`;
-      document.getElementById('rpg-boss-bar').style.width = `${Math.round((r.bossHp / r.bossMaxHp) * 100)}%`;
+      const bossBar = document.getElementById('rpg-boss-bar');
+      if (r.raidActive) {
+        const kaiserName = KAISER_BOSSES[(r.raidTier - 1) % KAISER_BOSSES.length];
+        document.getElementById('rpg-boss-name').textContent = `👑 Raid #${r.raidTier}: ${kaiserName}`;
+        document.getElementById('rpg-boss-hp').textContent = `${r.raidHp} / ${r.raidMaxHp} HP`;
+        bossBar.className = 'rpg-bar-fill raid';
+        bossBar.style.width = `${Math.round((r.raidHp / r.raidMaxHp) * 100)}%`;
+      } else {
+        document.getElementById('rpg-boss-name').textContent = r.bossDefeated
+          ? `🏆 ${WEEKLY_BOSSES[bossIdx]} besiegt · Kaiser-Raid bereit!`
+          : `☠️ ${WEEKLY_BOSSES[bossIdx]}`;
+        document.getElementById('rpg-boss-hp').textContent = r.bossDefeated
+          ? (r.raidsCleared > 0 ? `${r.raidsCleared}x Raid ✓` : '0 / 1000 HP')
+          : `${r.bossHp} / ${r.bossMaxHp} HP`;
+        bossBar.className = 'rpg-bar-fill boss';
+        bossBar.style.width = `${Math.round((r.bossHp / r.bossMaxHp) * 100)}%`;
+      }
 
       const berryBtn = document.getElementById('btn-open-shop');
       berryBtn.classList.toggle('negative', r.berry < 0);
@@ -6671,23 +6728,50 @@
       document.getElementById('next-move-modal').classList.add('hidden');
     });
 
-    /* --- Wochen-Beute Modal --- */
+    /* --- Wochen-Beute & Kaiser-Raid Modal --- */
+    function startKaiserRaid() {
+      ensureRpgState();
+      const r = state.rpg;
+      r.raidTier = (r.raidTier || 0) + 1;
+      r.raidMaxHp = 1000 + (r.raidTier * 500);
+      r.raidHp = r.raidMaxHp;
+      r.raidActive = true;
+      const kaiserName = KAISER_BOSSES[(r.raidTier - 1) % KAISER_BOSSES.length];
+      playSound('alert');
+      persistState();
+      renderRpgHud();
+      document.getElementById('loot-modal').classList.add('hidden');
+      showToast(`👑 Kaiser-Raid #${r.raidTier} gestartet: ${kaiserName} (${r.raidMaxHp} HP)!`, 'warn');
+    }
+
     function openLootModal(isVictory = false) {
       ensureRpgState();
       const r = state.rpg;
       const ws = r.weekStats || { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
       const bossIdx = parseInt((r.bossWeek || '2026-W1').split('W')[1] || '1', 10) % WEEKLY_BOSSES.length;
-      const bossName = WEEKLY_BOSSES[bossIdx];
+      const bossName = r.raidActive
+        ? `Kaiser-Raid #${r.raidTier}: ${KAISER_BOSSES[(r.raidTier - 1) % KAISER_BOSSES.length]}`
+        : WEEKLY_BOSSES[bossIdx];
       const rank = getMarineRank(r.xp);
+      const nextTier = (r.raidTier || 0) + 1;
+      const nextRaidHp = 1000 + (nextTier * 500);
+      const nextRaidLoot = 1000 + (nextTier * 500);
 
-      document.getElementById('loot-modal-title').textContent = isVictory ? '🏆 Boss besiegt — Wochen-Beute!' : '🏆 Wochen-Beute & Status';
+      let subtitle = `Noch ${r.bossHp} / ${r.bossMaxHp} HP übrig · Rang: ${rank.title}`;
+      if (r.raidActive) {
+        subtitle = `Bonus-Raid läuft: noch ${r.raidHp} / ${r.raidMaxHp} HP · Loot: +${(1000 + r.raidTier * 500).toLocaleString('de-DE')} ฿`;
+      } else if (r.bossDefeated) {
+        subtitle = r.raidsCleared > 0
+          ? `Wochen-Boss + ${r.raidsCleared}x Kaiser-Raid diese Woche bezwungen!`
+          : 'Wochen-Boss bezwungen (+1.000 ฿ Loot gesichert!)';
+      }
+
+      document.getElementById('loot-modal-title').textContent = isVictory ? '🏆 Sieg — Wochen-Beute!' : '🏆 Wochen-Beute & Status';
       document.getElementById('loot-modal-body').innerHTML = `
         <div style="text-align:center; padding:8px 0 4px;">
-          <div style="font-size:30px; margin-bottom:4px;">${r.bossDefeated ? '🏆' : '☠️'}</div>
+          <div style="font-size:30px; margin-bottom:4px;">${r.raidActive ? '👑' : (r.bossDefeated ? '🏆' : '☠️')}</div>
           <div style="font-size:15px; font-weight:700; color:var(--text-primary);">${esc(bossName)}</div>
-          <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-            ${r.bossDefeated ? 'Diese Woche erfolgreich bezwungen (+1.000 ฿ Loot gesichert!)' : `Noch ${r.bossHp} / ${r.bossMaxHp} HP übrig · Rang: ${rank.title}`}
-          </div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${esc(subtitle)}</div>
         </div>
         <div class="loot-grid">
           <div class="loot-stat">
@@ -6707,8 +6791,16 @@
             <span class="loot-stat-lbl">Haki-Fokuszeit</span>
           </div>
         </div>
-        <button id="loot-to-shop" type="button" class="btn-primary" style="height:36px; justify-content:center;">Zum Berry-Shop (฿ ${r.berry.toLocaleString('de-DE')})</button>
+        ${(r.bossDefeated && !r.raidActive) ? `
+          <button id="loot-start-raid" type="button" class="btn-primary" style="height:38px; justify-content:center; background:linear-gradient(90deg, #F59E0B, #EF4444); font-weight:600;">
+            👑 Kaiser-Raid #${nextTier} starten (${nextRaidHp} HP → +${nextRaidLoot.toLocaleString('de-DE')} ฿)
+          </button>
+        ` : ''}
+        <button id="loot-to-shop" type="button" class="btn-ghost" style="height:36px; justify-content:center;">Zum Berry-Shop (฿ ${r.berry.toLocaleString('de-DE')})</button>
       `;
+
+      const raidBtn = document.getElementById('loot-start-raid');
+      if (raidBtn) raidBtn.addEventListener('click', startKaiserRaid);
 
       document.getElementById('loot-to-shop').addEventListener('click', () => {
         document.getElementById('loot-modal').classList.add('hidden');
@@ -6766,6 +6858,23 @@
 
         if (params.get('next') === '1') {
           openNextMoveModal(null);
+        }
+
+        if (params.get('wakeup') === '1') {
+          ensureRpgState();
+          const today = new Date().toISOString().slice(0, 10);
+          if (state.rpg.wakeupDate === today) {
+            showToast('☀️ First Blood heute schon kassiert — starker Start!', 'info');
+          } else {
+            state.rpg.wakeupDate = today;
+            playSound('done');
+            grantReward({ berry: 250, xp: 80, dmg: 150, label: '☀️ First Blood (Aufgestanden!)' });
+            persistState();
+          }
+          // URL-Parameter bereinigen, damit ein Reload nicht erneut triggert
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
         }
       } catch (_) {}
     }
