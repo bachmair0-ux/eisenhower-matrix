@@ -1630,10 +1630,19 @@
       /* Kein ungewolltes Safari-Auto-Zoom bei Input-Fokus auf iPhone */
       input, textarea, select { font-size: 16px !important; }
 
+      /* Fest fixierter Header auf iPhone (verhindert Sticky-Hochrutschen beim Scrollen) */
+      .top-chrome {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+      }
+
       /* Dynamic Island / Notch Safe-Area Header (iPhone 15 Pro = 59pt oben) */
       .app-header {
-        min-height: calc(50px + var(--sat));
-        padding: calc(var(--sat) + 16px) calc(14px + var(--sar)) 8px calc(14px + var(--sal));
+        min-height: calc(48px + var(--sat));
+        padding: calc(var(--sat) + 10px) calc(14px + var(--sar)) 8px calc(14px + var(--sal));
         gap: 6px;
       }
 
@@ -1662,9 +1671,9 @@
       .mobile-search-bar .search-wrap { width: 100%; }
       .mobile-search-bar .search-input { height: 36px; border-radius: 10px; }
 
-      /* Workspace mit sauberem Abstand zu Dynamic Island (quer) & Bottom Tab Bar */
+      /* Workspace mit sauberem Abstand unter dem fixierten Header & über der Bottom Tab Bar */
       .workspace {
-        padding: 12px calc(14px + var(--sar)) calc(88px + var(--sab)) calc(14px + var(--sal));
+        padding: calc(var(--sat) + 65px) calc(14px + var(--sar)) calc(88px + var(--sab)) calc(14px + var(--sal));
       }
 
       .subbar {
@@ -1869,6 +1878,7 @@
         padding: 4px calc(16px + var(--sar)) 4px calc(16px + var(--sal));
       }
       .workspace {
+        padding-top: 56px;
         padding-left: calc(16px + var(--sal));
         padding-right: calc(16px + var(--sar));
       }
@@ -1883,7 +1893,10 @@
     /* Standalone Home-Screen PWA-Modus: garantierter Sicherheitsabstand unter der Dynamic Island */
     @media (display-mode: standalone) and (max-width: 768px) {
       .app-header {
-        padding-top: calc(max(var(--sat), 59px) + 12px);
+        padding-top: calc(max(var(--sat), 59px) + 10px);
+      }
+      .workspace {
+        padding-top: calc(max(var(--sat), 59px) + 65px);
       }
     }
 
