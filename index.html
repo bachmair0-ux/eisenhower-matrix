@@ -6158,19 +6158,17 @@
     }
 
     function parseIcsEvents(icsText) {
-      const unfolded = icsText.replace(/?
-[ 	]/g, '');
+      const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
       const events = [];
       const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
       for (const b of blocks) {
-        const sumMatch = b.match(/SUMMARY(?:;[^:]*)?:([^
-]+)/);
+        const sumMatch = b.match(/SUMMARY(?:;[^:]*)?:([^\r\n]+)/);
         const dtMatch = b.match(/DTSTART(?:;[^:]*)?:(\d{8})(?:T(\d{4}))?/);
         if (!sumMatch || !dtMatch) continue;
         const dStr = dtMatch[1];
         const dateIso = `${dStr.slice(0, 4)}-${dStr.slice(4, 6)}-${dStr.slice(6, 8)}`;
         const timeStr = dtMatch[2] ? `${dtMatch[2].slice(0, 2)}:${dtMatch[2].slice(2, 4)}` : 'Ganztägig';
-        const cleanTitle = sumMatch[1].replace(/\,/g, ',').replace(/\n/g, ' ').trim();
+        const cleanTitle = sumMatch[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim();
         events.push({ title: cleanTitle, date: dateIso, time: timeStr });
       }
       return events;
