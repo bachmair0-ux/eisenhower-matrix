@@ -1633,7 +1633,7 @@
       /* Dynamic Island / Notch Safe-Area Header (iPhone 15 Pro = 59pt oben) */
       .app-header {
         min-height: calc(50px + var(--sat));
-        padding: calc(var(--sat) + 4px) calc(14px + var(--sar)) 6px calc(14px + var(--sal));
+        padding: calc(var(--sat) + 16px) calc(14px + var(--sar)) 8px calc(14px + var(--sal));
         gap: 6px;
       }
 
@@ -1883,7 +1883,7 @@
     /* Standalone Home-Screen PWA-Modus: garantierter Sicherheitsabstand unter der Dynamic Island */
     @media (display-mode: standalone) and (max-width: 768px) {
       .app-header {
-        padding-top: calc(max(var(--sat), 47px) + 4px);
+        padding-top: calc(max(var(--sat), 59px) + 12px);
       }
     }
 
