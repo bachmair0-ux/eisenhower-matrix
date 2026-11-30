@@ -2988,7 +2988,7 @@
         </div>
 
         <div class="form-grid-2" style="gap:8px;">
-          <input id="pomo-project-input" class="field-input" type="text" maxlength="90" placeholder="Projektname (z. B. Hochzeitsvideo)" />
+          <input id="pomo-project-input" class="field-input" type="text" list="project-suggestions-list" maxlength="90" placeholder="Projekt / Aufgabe (gleicher Name = 1 Projekt)" />
           <select id="pomo-type-select" class="field-select" aria-label="Projekt-Bereich">
             <option value="Video">🎬 Video</option>
             <option value="Foto">📸 Foto</option>
@@ -3039,6 +3039,57 @@
         <button id="loot-modal-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
       </div>
       <div class="modal-body" id="loot-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Datalist für Projekt- & Aufgaben-Vorschläge (gleicher Name = gleiches Projekt) -->
+  <datalist id="project-suggestions-list"></datalist>
+
+  <!-- Modal: Zeiteintrag / Projekt nachträglich bearbeiten -->
+  <div id="timelog-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tl-modal-title">
+    <div class="modal-panel" style="max-width:440px;">
+      <div class="modal-header">
+        <h2 id="tl-modal-title" class="modal-title">Zeiteintrag bearbeiten</h2>
+        <button id="tl-modal-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
+      </div>
+      <form id="timelog-form">
+        <div class="modal-body">
+          <input type="hidden" id="tl-mode" value="session" />
+          <input type="hidden" id="tl-id" />
+          <input type="hidden" id="tl-old-key" />
+          <div>
+            <label class="field-label" for="tl-project">Projekt / Aufgabe (gleicher Name fasst zusammen)</label>
+            <input id="tl-project" class="field-input" type="text" list="project-suggestions-list" required maxlength="120" placeholder="Projektname oder Aufgabentitel..." />
+          </div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="tl-type">Bereich</label>
+              <select id="tl-type" class="field-select">
+                <option value="Video">🎬 Video</option>
+                <option value="Foto">📸 Foto</option>
+                <option value="3D">🧊 3D</option>
+                <option value="Uni">🎓 Uni</option>
+                <option value="Allgemein">⚡ Allgemein</option>
+              </select>
+            </div>
+            <div id="tl-minutes-wrap">
+              <label class="field-label" for="tl-minutes">Dauer (Minuten)</label>
+              <input id="tl-minutes" class="field-input tabular" type="number" min="1" max="1440" value="25" />
+            </div>
+          </div>
+          <div id="tl-date-wrap">
+            <label class="field-label" for="tl-date">Zeitpunkt</label>
+            <input id="tl-date" class="field-input tabular" type="datetime-local" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="tl-delete-btn" class="btn-danger" type="button">Löschen</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button id="tl-cancel-btn" class="btn-ghost" type="button">Abbrechen</button>
+            <button class="btn-primary" style="height:32px; padding:0 16px;" type="submit">Speichern</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -4501,6 +4552,23 @@
         }
       }
 
+      const trackedMin = getTrackedMinutesForTask(task);
+      if (trackedMin > 0) {
+        const tmEl = document.createElement('span');
+        tmEl.className = 'rec-badge';
+        tmEl.style.cursor = 'pointer';
+        tmEl.title = 'Erfasste Fokuszeit für dieses Projekt (Klick öffnet Dashboard)';
+        tmEl.textContent = `⏱ ${formatMinutesHuman(trackedMin)}`;
+        tmEl.addEventListener('click', e => {
+          e.stopPropagation();
+          state.view = 'dashboard';
+          state.dashType = 'all';
+          persistState(false);
+          render();
+        });
+        left.append(tmEl);
+      }
+
       const right = document.createElement('div');
       right.className = 'card-meta-right';
 
@@ -4869,6 +4937,7 @@
       if (!document.getElementById('filter-popover').classList.contains('hidden')) renderFilterPopover();
       if (!document.getElementById('sort-popover').classList.contains('hidden')) renderSortPopover();
       if (!document.getElementById('notif-popover').classList.contains('hidden')) renderNotifPopover();
+      refreshProjectSuggestions();
       renderRpgHud();
     }
 
@@ -5364,7 +5433,16 @@
         const existing = state.tasks.find(t => t.id === id);
         if (existing) {
           const wasDone = existing.kanbanStatus === 'done';
+          const prevKey = normalizeProjectKey(existing.title);
           existing.title = title;
+          if (prevKey && prevKey !== normalizeProjectKey(title)) {
+            state.timeLogs.forEach(l => {
+              if (l.taskId === existing.id || normalizeProjectKey(l.project) === prevKey) {
+                l.project = title;
+                l.taskId = existing.id;
+              }
+            });
+          }
           existing.description = description;
           existing.deadline = deadline;
           existing.eisenhowerQuadrant = eisenhowerQuadrant;
@@ -5619,7 +5697,7 @@
     document.addEventListener('click', e => {
       if (!e.target.closest('.popover-anchor') && !e.target.closest('.popover')) closeAllPopovers();
     });
-    ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal', 'pomo-modal', 'next-move-modal', 'loot-modal'].forEach(id => {
+    ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal', 'pomo-modal', 'next-move-modal', 'loot-modal', 'timelog-modal'].forEach(id => {
       const m = document.getElementById(id);
       m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
     });
@@ -5637,7 +5715,7 @@
           render();
         } else {
           closeAllPopovers();
-          ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal', 'pomo-modal', 'next-move-modal', 'loot-modal'].forEach(id => {
+          ['task-modal', 'cat-modal', 'account-modal', 'quick-move-modal', 'recurring-modal', 'shop-modal', 'pomo-modal', 'next-move-modal', 'loot-modal', 'timelog-modal'].forEach(id => {
             document.getElementById(id).classList.add('hidden');
           });
         }
@@ -7101,6 +7179,48 @@
       { id: 'Allgemein', label: '⚡ Allgemein', color: '#5A8F76' }
     ];
 
+    function normalizeProjectKey(name) {
+      return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function findLinkedTaskByName(name, taskId = null) {
+      if (taskId) {
+        const byId = state.tasks.find(t => t.id === taskId);
+        if (byId) return byId;
+      }
+      const key = normalizeProjectKey(name);
+      if (!key) return null;
+      return state.tasks.find(t => normalizeProjectKey(t.title) === key) || null;
+    }
+
+    function getTrackedMinutesForTask(task) {
+      if (!task || !Array.isArray(state.timeLogs) || state.timeLogs.length === 0) return 0;
+      const key = normalizeProjectKey(task.title);
+      let sum = 0;
+      for (const l of state.timeLogs) {
+        if (l.taskId === task.id || (key && normalizeProjectKey(l.project) === key)) {
+          sum += Number(l.minutes) || 0;
+        }
+      }
+      return sum;
+    }
+
+    function refreshProjectSuggestions() {
+      const dl = document.getElementById('project-suggestions-list');
+      if (!dl) return;
+      const seen = new Set();
+      const names = [];
+      for (const t of state.tasks) {
+        const k = normalizeProjectKey(t.title);
+        if (k && !seen.has(k)) { seen.add(k); names.push(t.title.trim()); }
+      }
+      for (const l of state.timeLogs) {
+        const k = normalizeProjectKey(l.project);
+        if (k && !seen.has(k)) { seen.add(k); names.push(l.project.trim()); }
+      }
+      dl.innerHTML = names.slice(0, 80).map(n => `<option value="${esc(n)}"></option>`).join('');
+    }
+
     function detectProjectType(title, categoryId = null) {
       const t = String(title || '').toLowerCase();
       if (/(video|schnitt|davinci|resolve|color|grading|reel|youtube|aftermovie|film|clip|premiere|audio)/i.test(t)) return 'Video';
@@ -7121,17 +7241,114 @@
 
     function addTimeLog({ taskId = null, project = 'Fokus-Session', projectType = 'Allgemein', categoryId = null, minutes = 25 }) {
       const mins = Math.max(1, Math.round(Number(minutes) || 0));
+      const cleanName = String(project || 'Fokus-Session').trim().slice(0, 120);
+      const linked = findLinkedTaskByName(cleanName, taskId);
       state.timeLogs.unshift({
         id: uid('tlog'),
-        taskId,
-        project: String(project || 'Fokus-Session').trim().slice(0, 120),
+        taskId: linked ? linked.id : taskId,
+        project: linked ? linked.title : cleanName,
         projectType: PROJECT_TYPES.some(p => p.id === projectType) ? projectType : 'Allgemein',
-        categoryId,
+        categoryId: linked ? linked.categoryId : categoryId,
         minutes: mins,
         endedAt: Date.now()
       });
       if (state.timeLogs.length > 500) state.timeLogs = state.timeLogs.slice(0, 500);
     }
+
+    function openTimeLogEditModal(logId) {
+      const log = state.timeLogs.find(l => l.id === logId);
+      if (!log) return;
+      refreshProjectSuggestions();
+      document.getElementById('tl-modal-title').textContent = 'Zeiteintrag bearbeiten';
+      document.getElementById('tl-mode').value = 'session';
+      document.getElementById('tl-id').value = log.id;
+      document.getElementById('tl-old-key').value = '';
+      document.getElementById('tl-project').value = log.project || '';
+      document.getElementById('tl-type').value = log.projectType || 'Allgemein';
+      document.getElementById('tl-minutes').value = String(log.minutes || 25);
+      document.getElementById('tl-date').value = toDatetimeLocal(log.endedAt || Date.now());
+      document.getElementById('tl-minutes-wrap').classList.remove('hidden');
+      document.getElementById('tl-date-wrap').classList.remove('hidden');
+      document.getElementById('tl-delete-btn').classList.remove('hidden');
+      document.getElementById('timelog-modal').classList.remove('hidden');
+      document.getElementById('tl-project').focus();
+    }
+
+    function openProjectEditModal(projectName, projectType) {
+      refreshProjectSuggestions();
+      document.getElementById('tl-modal-title').textContent = 'Projekt umbenennen / zusammenführen';
+      document.getElementById('tl-mode').value = 'project';
+      document.getElementById('tl-id').value = '';
+      document.getElementById('tl-old-key').value = normalizeProjectKey(projectName);
+      document.getElementById('tl-project').value = projectName || '';
+      document.getElementById('tl-type').value = projectType || 'Allgemein';
+      document.getElementById('tl-minutes-wrap').classList.add('hidden');
+      document.getElementById('tl-date-wrap').classList.add('hidden');
+      document.getElementById('tl-delete-btn').classList.add('hidden');
+      document.getElementById('timelog-modal').classList.remove('hidden');
+      document.getElementById('tl-project').focus();
+    }
+
+    function closeTimeLogModal() {
+      document.getElementById('timelog-modal').classList.add('hidden');
+    }
+
+    document.getElementById('tl-modal-close').addEventListener('click', closeTimeLogModal);
+    document.getElementById('tl-cancel-btn').addEventListener('click', closeTimeLogModal);
+
+    document.getElementById('tl-delete-btn').addEventListener('click', () => {
+      const id = document.getElementById('tl-id').value;
+      if (!id) return;
+      state.timeLogs = state.timeLogs.filter(x => x.id !== id);
+      closeTimeLogModal();
+      persistState();
+      render();
+      showToast('Zeiteintrag gelöscht');
+    });
+
+    document.getElementById('timelog-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const mode = document.getElementById('tl-mode').value;
+      const newName = document.getElementById('tl-project').value.trim();
+      const newType = document.getElementById('tl-type').value;
+      if (!newName) return;
+      const linked = findLinkedTaskByName(newName, null);
+      const finalName = linked ? linked.title : newName;
+
+      if (mode === 'project') {
+        const oldKey = document.getElementById('tl-old-key').value;
+        let updated = 0;
+        for (const l of state.timeLogs) {
+          if (normalizeProjectKey(l.project) === oldKey) {
+            l.project = finalName;
+            l.projectType = newType;
+            l.taskId = linked ? linked.id : null;
+            updated++;
+          }
+        }
+        closeTimeLogModal();
+        persistState();
+        render();
+        showToast(`Projekt aktualisiert (${updated} Sessions unter „${finalName}“)`, 'success');
+        return;
+      }
+
+      const id = document.getElementById('tl-id').value;
+      const log = state.timeLogs.find(x => x.id === id);
+      if (log) {
+        const mins = Math.max(1, parseInt(document.getElementById('tl-minutes').value, 10) || log.minutes);
+        const dtRaw = document.getElementById('tl-date').value;
+        log.project = finalName;
+        log.projectType = newType;
+        log.minutes = mins;
+        log.taskId = linked ? linked.id : null;
+        if (dtRaw) log.endedAt = new Date(dtRaw).getTime();
+      }
+      closeTimeLogModal();
+      persistState();
+      render();
+      showToast('Zeiteintrag gespeichert', 'success');
+    });
 
     document.getElementById('pomo-log-early-btn').addEventListener('click', () => {
       syncPomoRemaining();
@@ -7169,6 +7386,7 @@
     function renderDashboard() {
       const root = document.getElementById('dashboard-view');
       if (!root) return;
+      refreshProjectSuggestions();
 
       const now = Date.now();
       const cutoff = state.dashRange === '7d' ? now - 7 * 86400000
@@ -7183,23 +7401,26 @@
       const sessionCount = filteredLogs.length;
       const avgSession = sessionCount > 0 ? Math.round(totalMin / sessionCount) : 0;
 
-      // Gruppierung nach Projektname
+      // Gruppierung nach normalisiertem Projektnamen (gleicher Name = gleiches Projekt)
       const projMap = new Map();
       for (const l of filteredLogs) {
-        const key = (l.project || 'Unbenannt').trim().toLowerCase();
+        const linkedTask = findLinkedTaskByName(l.project, l.taskId);
+        const displayName = linkedTask ? linkedTask.title : (l.project || 'Unbenannt');
+        const key = normalizeProjectKey(displayName) || 'unbenannt';
         if (!projMap.has(key)) {
           projMap.set(key, {
-            name: l.project || 'Unbenannt',
+            name: displayName,
             type: l.projectType || 'Allgemein',
             minutes: 0,
             sessions: 0,
             lastAt: l.endedAt || 0,
-            taskId: l.taskId || null
+            linkedTask: linkedTask || null
           });
         }
         const entry = projMap.get(key);
         entry.minutes += Number(l.minutes) || 0;
         entry.sessions += 1;
+        if (!entry.linkedTask && linkedTask) entry.linkedTask = linkedTask;
         if ((l.endedAt || 0) > entry.lastAt) entry.lastAt = l.endedAt;
       }
       const projects = [...projMap.values()].sort((a, b) => b.minutes - a.minutes);
@@ -7209,7 +7430,7 @@
       const typeStats = PROJECT_TYPES.map(pt => {
         const logs = rangeLogs.filter(l => l.projectType === pt.id);
         const mins = logs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-        const uniqProjs = new Set(logs.map(l => (l.project || '').trim().toLowerCase())).size;
+        const uniqProjs = new Set(logs.map(l => normalizeProjectKey(l.project))).size;
         return { ...pt, mins, sessions: logs.length, avgProj: uniqProjs > 0 ? Math.round(mins / uniqProjs) : 0 };
       });
       const maxTypeMin = Math.max(1, ...typeStats.map(t => t.mins));
@@ -7250,10 +7471,10 @@
         <div class="dash-card">
           <div class="dash-card-title">
             <span>⏱ Zeit manuell nachtragen</span>
-            <span style="font-size:11px; font-weight:400; color:var(--text-secondary);">Falls der Timer mal nicht lief</span>
+            <span style="font-size:11px; font-weight:400; color:var(--text-secondary);">Gleicher Name verknüpft automatisch mit Aufgabe &amp; Projekt</span>
           </div>
           <form id="dash-manual-form" class="dash-manual-form">
-            <input id="dm-project" class="field-input" type="text" required maxlength="100" placeholder="Projektname (z. B. Audi Reel Schnitt)" />
+            <input id="dm-project" class="field-input" type="text" list="project-suggestions-list" required maxlength="120" placeholder="Aufgabe oder Projekt wählen / eintippen..." />
             <select id="dm-type" class="field-select">
               ${PROJECT_TYPES.map(pt => `<option value="${pt.id}">${pt.label}</option>`).join('')}
             </select>
@@ -7296,18 +7517,21 @@
               ${projects.length === 0 ? `<div class="empty-state" style="min-height:90px;">Noch keine Zeiten erfasst — starte einfach den Pomodoro-Timer oder trage oben eine Session nach.</div>` : projects.map(p => {
                 const pt = PROJECT_TYPES.find(x => x.id === p.type) || PROJECT_TYPES[4];
                 const dStr = p.lastAt ? new Date(p.lastAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
+                const stCol = p.linkedTask ? (KANBAN_COLUMNS.find(c => c.id === p.linkedTask.kanbanStatus) || null) : null;
                 return `
                   <div class="dash-proj-row">
                     <div style="min-width:0;">
                       <div style="font-size:13px; font-weight:600; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(p.name)}</div>
                       <div style="font-size:11px; color:var(--text-secondary); margin-top:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span class="dash-type-badge" style="color:${pt.color};">${pt.label}</span>
-                        <span class="tabular">${p.sessions}x · Ø ${Math.round(p.minutes / p.sessions)} Min. · zuletzt ${dStr}</span>
+                        ${stCol ? `<button type="button" class="status-badge ${p.linkedTask.kanbanStatus} dash-open-task" data-tid="${p.linkedTask.id}" style="cursor:pointer;" title="Verknüpfte Aufgabe öffnen">🔗 ${stCol.label}</button>` : ''}
+                        <span class="tabular">${p.sessions}x · Ø ${Math.round(p.minutes / p.sessions)} Min. · ${dStr}</span>
                       </div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                       <span class="tabular" style="font-size:13px; font-weight:700; color:var(--text-primary);">${formatMinutesHuman(p.minutes)}</span>
-                      <button type="button" class="micro-action dash-start-proj" data-pname="${esc(p.name)}" data-ptype="${pt.id}" data-tid="${p.taskId || ''}">▶</button>
+                      <button type="button" class="micro-action dash-edit-proj" data-pname="${esc(p.name)}" data-ptype="${pt.id}" title="Projekt umbenennen / zusammenführen">✎</button>
+                      <button type="button" class="micro-action dash-start-proj" data-pname="${esc(p.name)}" data-ptype="${pt.id}" data-tid="${p.linkedTask ? p.linkedTask.id : ''}" title="Timer für dieses Projekt starten">▶</button>
                     </div>
                   </div>
                 `;
@@ -7318,11 +7542,11 @@
 
         <div class="dash-card">
           <div class="dash-card-title">
-            <span>🕒 Letzte Sessions</span>
-            <span class="tabular" style="font-size:11px; color:var(--text-secondary);">Neueste 15</span>
+            <span>🕒 Letzte Sessions (nachträglich bearbeitbar)</span>
+            <span class="tabular" style="font-size:11px; color:var(--text-secondary);">Neueste 20</span>
           </div>
           <div class="dash-proj-list">
-            ${filteredLogs.length === 0 ? `<div class="empty-state" style="min-height:70px;">Keine Sessions im gewählten Zeitraum</div>` : filteredLogs.slice(0, 15).map(l => {
+            ${filteredLogs.length === 0 ? `<div class="empty-state" style="min-height:70px;">Keine Sessions im gewählten Zeitraum</div>` : filteredLogs.slice(0, 20).map(l => {
               const pt = PROJECT_TYPES.find(x => x.id === l.projectType) || PROJECT_TYPES[4];
               const dt = new Date(l.endedAt || Date.now());
               const dtStr = `${dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} · ${dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
@@ -7332,8 +7556,9 @@
                     <div style="font-size:13px; font-weight:500; color:var(--text-primary);">${esc(l.project)}</div>
                     <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${pt.label} · ${dtStr}</div>
                   </div>
-                  <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                     <span class="tabular" style="font-size:12px; font-weight:600;">${formatMinutesHuman(l.minutes)}</span>
+                    <button type="button" class="micro-action dash-edit-log" data-lid="${l.id}" title="Session bearbeiten">✎</button>
                     <button type="button" class="micro-action dash-del-log" data-lid="${l.id}" style="color:var(--q1-accent);" title="Eintrag löschen">×</button>
                   </div>
                 </div>
@@ -7348,6 +7573,15 @@
       });
       root.querySelectorAll('[data-dtype]').forEach(b => {
         b.addEventListener('click', () => { state.dashType = b.dataset.dtype; renderDashboard(); });
+      });
+      root.querySelectorAll('.dash-open-task').forEach(b => {
+        b.addEventListener('click', () => openTaskModal(b.dataset.tid));
+      });
+      root.querySelectorAll('.dash-edit-proj').forEach(b => {
+        b.addEventListener('click', () => openProjectEditModal(b.dataset.pname, b.dataset.ptype));
+      });
+      root.querySelectorAll('.dash-edit-log').forEach(b => {
+        b.addEventListener('click', () => openTimeLogEditModal(b.dataset.lid));
       });
       root.querySelectorAll('.dash-start-proj').forEach(b => {
         b.addEventListener('click', () => {
@@ -7369,6 +7603,14 @@
           showToast('Zeiteintrag gelöscht');
         });
       });
+      const dmProjInp = document.getElementById('dm-project');
+      const dmTypeSel = document.getElementById('dm-type');
+      if (dmProjInp && dmTypeSel) {
+        dmProjInp.addEventListener('input', () => {
+          const linked = findLinkedTaskByName(dmProjInp.value, null);
+          dmTypeSel.value = detectProjectType(dmProjInp.value, linked?.categoryId);
+        });
+      }
       const mForm = document.getElementById('dash-manual-form');
       if (mForm) {
         mForm.addEventListener('submit', e => {
@@ -7380,7 +7622,7 @@
           addTimeLog({ project: proj, projectType: type, minutes: mins });
           playSound('subtask');
           persistState();
-          renderDashboard();
+          render();
           showToast(`+${formatMinutesHuman(mins)} für „${proj}“ eingetragen`, 'success');
         });
       }
