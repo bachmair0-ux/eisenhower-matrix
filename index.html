@@ -1642,7 +1642,7 @@
       /* Dynamic Island / Notch Safe-Area Header (iPhone 15 Pro = 59pt oben) */
       .app-header {
         min-height: calc(48px + var(--sat));
-        padding: calc(var(--sat) + 10px) calc(14px + var(--sar)) 8px calc(14px + var(--sal));
+        padding: calc(var(--sat) + 15px) calc(14px + var(--sar)) 8px calc(14px + var(--sal));
         gap: 6px;
       }
 
@@ -1673,7 +1673,7 @@
 
       /* Workspace mit sauberem Abstand unter dem fixierten Header & über der Bottom Tab Bar */
       .workspace {
-        padding: calc(var(--sat) + 65px) calc(14px + var(--sar)) calc(88px + var(--sab)) calc(14px + var(--sal));
+        padding: calc(var(--sat) + 70px) calc(14px + var(--sar)) calc(88px + var(--sab)) calc(14px + var(--sal));
       }
 
       .subbar {
@@ -1893,10 +1893,10 @@
     /* Standalone Home-Screen PWA-Modus: garantierter Sicherheitsabstand unter der Dynamic Island */
     @media (display-mode: standalone) and (max-width: 768px) {
       .app-header {
-        padding-top: calc(max(var(--sat), 59px) + 10px);
+        padding-top: calc(max(var(--sat), 59px) + 15px);
       }
       .workspace {
-        padding-top: calc(max(var(--sat), 59px) + 65px);
+        padding-top: calc(max(var(--sat), 59px) + 70px);
       }
     }
 
