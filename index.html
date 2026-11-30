@@ -3344,7 +3344,8 @@
       qaQuadrant: 'q2',
       qaBatchOpen: false,
       mobileKanbanScope: 'all',
-      mobileMatrixScope: 'all'
+      mobileMatrixScope: 'all',
+      pendingNfcTrigger: null
     };
 
     // Firebase Runtime
@@ -5788,9 +5789,43 @@
               if (Array.isArray(data.notifications)) state.notifications = data.notifications;
               if (Array.isArray(data.recurringTemplates)) state.recurringTemplates = data.recurringTemplates;
               if (Array.isArray(data.timeLogs)) state.timeLogs = data.timeLogs;
-              if (data.rpg) state.rpg = data.rpg;
-              if (data.theme) state.theme = data.theme;
-              persistState(false);
+              if (data.rpg) {
+                const prevWakeup = state.rpg && state.rpg.wakeupDate;
+                const prevBerry = state.rpg && state.rpg.berry;
+                const prevXp = state.rpg && state.rpg.xp;
+                const prevBossHp = state.rpg && state.rpg.bossHp;
+                const prevRaidHp = state.rpg && state.rpg.raidHp;
+                const prevWeekStats = state.rpg && state.rpg.weekStats ? { ...state.rpg.weekStats } : null;
+                state.rpg = data.rpg;
+                ensureRpgState();
+                const todayStr = new Date().toISOString().slice(0, 10);
+                if (state.pendingNfcTrigger && state.pendingNfcTrigger.wakeupDate === todayStr) {
+                  state.rpg.wakeupDate = todayStr;
+                  if (prevWakeup !== todayStr) {
+                    const deltaBerry = (prevBerry || 0) - (data.rpg.berry || 0);
+                    const deltaXp = (prevXp || 0) - (data.rpg.xp || 0);
+                    const deltaBoss = (data.rpg.bossHp ?? 2500) - (prevBossHp ?? 2500);
+                    const deltaRaid = (data.rpg.raidHp ?? 0) - (prevRaidHp ?? 0);
+                    if (deltaBerry > 0) state.rpg.berry += deltaBerry;
+                    if (deltaXp > 0) state.rpg.xp += deltaXp;
+                    if (deltaBoss > 0) state.rpg.bossHp = Math.max(0, state.rpg.bossHp - deltaBoss);
+                    if (deltaRaid > 0 && state.rpg.raidActive) state.rpg.raidHp = Math.max(0, state.rpg.raidHp - deltaRaid);
+                    if (prevWeekStats) {
+                      state.rpg.weekStats.tasksDone = Math.max(state.rpg.weekStats.tasksDone || 0, prevWeekStats.tasksDone || 0);
+                      state.rpg.weekStats.q1q2Done = Math.max(state.rpg.weekStats.q1q2Done || 0, prevWeekStats.q1q2Done || 0);
+                      state.rpg.weekStats.berryEarned = Math.max(state.rpg.weekStats.berryEarned || 0, prevWeekStats.berryEarned || 0);
+                      state.rpg.weekStats.focusMinutes = Math.max(state.rpg.weekStats.focusMinutes || 0, prevWeekStats.focusMinutes || 0);
+                    }
+                  }
+                }
+              }
+              if (state.pendingNfcTrigger && state.pendingNfcTrigger.theme) {
+                state.theme = state.pendingNfcTrigger.theme;
+              }
+              if (state.pendingNfcTrigger && state.pendingNfcTrigger.view) {
+                state.view = state.pendingNfcTrigger.view;
+              }
+              persistState(true);
               render();
               isApplyingRemote = false;
             });
@@ -7791,9 +7826,14 @@
         const params = new URLSearchParams(window.location.search);
         if (!params.toString()) return;
 
+        let mutatedState = false;
+        const pending = state.pendingNfcTrigger || {};
+
         const viewParam = params.get('view');
-        if (viewParam === 'matrix' || viewParam === 'kanban') {
+        if (viewParam === 'matrix' || viewParam === 'kanban' || viewParam === 'dashboard') {
           state.view = viewParam;
+          pending.view = viewParam;
+          mutatedState = true;
           render();
         }
 
@@ -7805,6 +7845,8 @@
           } else {
             state.theme = 'dark';
           }
+          pending.theme = state.theme;
+          mutatedState = true;
           render();
           setPomoDuration(mins);
           document.getElementById('pomo-modal').classList.remove('hidden');
@@ -7832,18 +7874,27 @@
         if (params.get('wakeup') === '1') {
           ensureRpgState();
           const today = new Date().toISOString().slice(0, 10);
+          pending.wakeupDate = today;
           if (state.rpg.wakeupDate === today) {
             showToast('☀️ First Blood heute schon kassiert — starker Start!', 'info');
           } else {
             state.rpg.wakeupDate = today;
             playSound('done');
             grantReward({ berry: 100, xp: 60, dmg: 100, label: '☀️ First Blood (Aufgestanden!)' });
-            persistState();
+            mutatedState = true;
           }
-          // URL-Parameter bereinigen, damit ein Reload nicht erneut triggert
-          if (window.history && window.history.replaceState) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-          }
+        }
+
+        if (Object.keys(pending).length > 0) {
+          state.pendingNfcTrigger = pending;
+        }
+        if (mutatedState) {
+          persistState(true);
+        }
+
+        // URL-Parameter bereinigen, damit ein Reload nicht erneut triggert
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
         }
       } catch (_) {}
     }
