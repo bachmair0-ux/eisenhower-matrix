@@ -2857,9 +2857,10 @@
           <button type="button" class="chip pomo-preset-btn" data-pomo-min="45">45 Min · Deep Work</button>
         </div>
 
-        <div style="display:flex; gap:8px; justify-content:center; margin-top:4px;">
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
           <button id="pomo-start-btn" type="button" class="btn-primary" style="height:38px; padding:0 22px; font-size:14px;">▶ Starten</button>
           <button id="pomo-reset-btn" type="button" class="btn-ghost" style="height:38px;">Zurücksetzen</button>
+          <button id="pomo-test-alarm-btn" type="button" class="btn-ghost" style="height:38px;" title="Alarm-Signal probehören">🔔 Test</button>
         </div>
 
         <div id="pomo-reward-hint" style="text-align:center; font-size:12px; color:var(--text-secondary);">
@@ -3285,6 +3286,17 @@
           // Sanfter Doppel-Hinweis für kritische / überfällige Deadlines
           playTone(ctx, { freq: 440, type: 'sine', start: 0, duration: 0.18, gain: 0.045 });
           playTone(ctx, { freq: 392, type: 'sine', start: 0.17, duration: 0.24, gain: 0.04 });
+        } else if (kind === 'alarm') {
+          // Klarer 3-fach Marine-Glocken-Alarm für Pomodoro-Ende
+          [0, 0.85, 1.7].forEach(offset => {
+            playTone(ctx, { freq: 880, type: 'sine', start: offset, duration: 0.22, gain: 0.14 });
+            playTone(ctx, { freq: 1318.51, type: 'triangle', start: offset, duration: 0.18, gain: 0.06 });
+            playTone(ctx, { freq: 1046.5, type: 'sine', start: offset + 0.18, duration: 0.28, gain: 0.14 });
+            playTone(ctx, { freq: 1567.98, type: 'triangle', start: offset + 0.18, duration: 0.24, gain: 0.05 });
+          });
+          if (navigator.vibrate) {
+            try { navigator.vibrate([220, 110, 220, 110, 380]); } catch (_) {}
+          }
         }
       } catch (_) {}
     }
@@ -6565,14 +6577,31 @@
     /* =========================================================================
        HAKI-FOKUS POMODORO, NÄCHSTER ZUG, WOCHEN-BEUTE & URL-TRIGGER (NFC)
        ========================================================================= */
+    const POMO_STORAGE_KEY = 'fokus_pomo_state_v1';
+    const DEFAULT_DOC_TITLE = 'Fokus — Kanban & Eisenhower';
+
     const pomo = {
       durationMin: 25,
       remainingSec: 25 * 60,
+      endTime: null,
       running: false,
       intervalId: null,
       pinnedTaskId: null,
       pinnedLabel: null
     };
+
+    function savePomoState() {
+      try {
+        localStorage.setItem(POMO_STORAGE_KEY, JSON.stringify({
+          durationMin: pomo.durationMin,
+          remainingSec: pomo.remainingSec,
+          endTime: pomo.running ? pomo.endTime : null,
+          running: pomo.running,
+          pinnedTaskId: pomo.pinnedTaskId,
+          pinnedLabel: pomo.pinnedLabel
+        }));
+      } catch (_) {}
+    }
 
     function formatPomoTime(sec) {
       const m = Math.floor(sec / 60);
@@ -6601,6 +6630,7 @@
       if (hdrBtn) hdrBtn.classList.toggle('running', pomo.running);
       if (disp) disp.textContent = tStr;
       if (startBtn) startBtn.textContent = pomo.running ? '⏸ Pause' : '▶ Starten';
+      document.title = pomo.running ? `⏱ ${tStr} · Fokus` : DEFAULT_DOC_TITLE;
 
       const rw = getPomoRewards(pomo.durationMin);
       if (hint) {
@@ -6621,34 +6651,65 @@
       }
     }
 
+    function syncPomoRemaining() {
+      if (!pomo.running || !pomo.endTime) return;
+      const diffSec = Math.ceil((pomo.endTime - Date.now()) / 1000);
+      if (diffSec <= 0) {
+        pomo.remainingSec = 0;
+        completePomo();
+      } else if (diffSec !== pomo.remainingSec) {
+        pomo.remainingSec = diffSec;
+        updatePomoUI();
+      }
+    }
+
     function setPomoDuration(min) {
       pausePomo();
       pomo.durationMin = Math.max(1, Math.min(120, Number(min) || 25));
       pomo.remainingSec = pomo.durationMin * 60;
+      pomo.endTime = null;
+      savePomoState();
       updatePomoUI();
     }
 
     function pausePomo() {
+      if (pomo.running && pomo.endTime) {
+        pomo.remainingSec = Math.max(0, Math.ceil((pomo.endTime - Date.now()) / 1000));
+      }
       pomo.running = false;
+      pomo.endTime = null;
       if (pomo.intervalId) {
         clearInterval(pomo.intervalId);
         pomo.intervalId = null;
       }
+      savePomoState();
       updatePomoUI();
     }
 
     function completePomo() {
-      pausePomo();
+      pomo.running = false;
+      pomo.endTime = null;
+      if (pomo.intervalId) {
+        clearInterval(pomo.intervalId);
+        pomo.intervalId = null;
+      }
       ensureRpgState();
       state.rpg.weekStats.focusMinutes += pomo.durationMin;
       const rw = getPomoRewards(pomo.durationMin);
-      const label = pomo.pinnedLabel || `Fokus-Session (${pomo.durationMin} Min.)`;
-      playSound('done');
-      sendBrowserNotification('⏱ Haki-Fokus abgeschlossen!', `${label} · +${rw.xp} XP · -${rw.dmg} Boss-HP`);
-      grantReward({ berry: rw.berry, xp: rw.xp, dmg: rw.dmg, label });
+      const pinnedTask = pomo.pinnedTaskId ? state.tasks.find(t => t.id === pomo.pinnedTaskId) : null;
+      const label = pinnedTask ? pinnedTask.title : (pomo.pinnedLabel || `Fokus-Session (${pomo.durationMin} Min.)`);
+      playSound('alarm');
+      sendBrowserNotification('🔔 Haki-Fokus abgeschlossen!', `${label} · +${rw.xp} XP · -${rw.dmg} Boss-HP`);
+      grantReward({ berry: rw.berry, xp: rw.xp, dmg: rw.dmg, label: `🔔 ${label}` });
       pomo.remainingSec = pomo.durationMin * 60;
+      savePomoState();
       persistState();
       updatePomoUI();
+    }
+
+    function startPomoLoop() {
+      if (pomo.intervalId) clearInterval(pomo.intervalId);
+      pomo.intervalId = setInterval(syncPomoRemaining, 500);
     }
 
     function startPomo() {
@@ -6656,20 +6717,50 @@
         pausePomo();
         return;
       }
+      // AudioContext direkt bei Benutzer-Interaktion entsperren (wichtig für Safari / iOS)
+      getAudioContext();
       if (pomo.remainingSec <= 0) pomo.remainingSec = pomo.durationMin * 60;
       pomo.running = true;
+      pomo.endTime = Date.now() + pomo.remainingSec * 1000;
       playSound('subtask');
+      savePomoState();
       updatePomoUI();
-      pomo.intervalId = setInterval(() => {
-        pomo.remainingSec -= 1;
-        if (pomo.remainingSec <= 0) {
-          pomo.remainingSec = 0;
-          completePomo();
-        } else {
+      startPomoLoop();
+    }
+
+    function restorePomoState() {
+      try {
+        const raw = localStorage.getItem(POMO_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.durationMin) pomo.durationMin = saved.durationMin;
+        if (saved.pinnedTaskId) pomo.pinnedTaskId = saved.pinnedTaskId;
+        if (saved.pinnedLabel) pomo.pinnedLabel = saved.pinnedLabel;
+        if (saved.running && saved.endTime) {
+          pomo.running = true;
+          pomo.endTime = saved.endTime;
+          const diffSec = Math.ceil((pomo.endTime - Date.now()) / 1000);
+          if (diffSec <= 0) {
+            pomo.remainingSec = 0;
+            completePomo();
+          } else {
+            pomo.remainingSec = diffSec;
+            updatePomoUI();
+            startPomoLoop();
+          }
+        } else if (typeof saved.remainingSec === 'number' && saved.remainingSec > 0) {
+          pomo.remainingSec = saved.remainingSec;
           updatePomoUI();
         }
-      }, 1000);
+      } catch (_) {}
     }
+
+    // Bei Rückkehr aus minimiertem Tab / Sperrbildschirm sofort exakt abgleichen
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncPomoRemaining();
+    });
+    window.addEventListener('focus', syncPomoRemaining);
+    window.addEventListener('pageshow', syncPomoRemaining);
 
     function pinTaskToPomo(taskId, minutes = 25, autoStart = false) {
       pomo.pinnedTaskId = taskId;
@@ -6680,6 +6771,7 @@
     }
 
     document.getElementById('btn-pomo').addEventListener('click', () => {
+      syncPomoRemaining();
       updatePomoUI();
       document.getElementById('pomo-modal').classList.remove('hidden');
     });
@@ -6688,9 +6780,18 @@
     });
     document.getElementById('pomo-start-btn').addEventListener('click', startPomo);
     document.getElementById('pomo-reset-btn').addEventListener('click', () => setPomoDuration(pomo.durationMin));
+    document.getElementById('pomo-test-alarm-btn').addEventListener('click', () => {
+      if (!state.soundEnabled) {
+        showToast('UI-Sounds sind aktuell stummgeschaltet (oben rechts aktivieren)', 'warn');
+        return;
+      }
+      playSound('alarm');
+      showToast('🔔 Marine-Alarm getestet!', 'info');
+    });
     document.getElementById('pomo-unpin-btn').addEventListener('click', () => {
       pomo.pinnedTaskId = null;
       pomo.pinnedLabel = null;
+      savePomoState();
       updatePomoUI();
     });
     document.querySelectorAll('.pomo-preset-btn').forEach(btn => {
@@ -6924,6 +7025,7 @@
     ensureRpgState();
     render();
     updatePomoUI();
+    restorePomoState();
     handleUrlTriggers();
     runBackgroundChecks();
     setInterval(runBackgroundChecks, 30000);
