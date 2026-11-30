@@ -2207,6 +2207,137 @@
     @media (max-width: 768px) {
       .pomo-btn { height: 34px; padding: 0 8px; }
     }
+
+    /* =========================================================================
+       13. ZEIT-DASHBOARD (PROJEKT-STATISTIK & KALKULATION)
+       ========================================================================= */
+    .dash-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dash-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .dash-kpi {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dash-kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .dash-kpi-lbl {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .dash-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .dash-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dash-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dash-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dash-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .dash-proj-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dash-proj-row {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-app);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dash-type-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-control);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .dash-manual-form {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 0.7fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dash-grid-2 { grid-template-columns: 1fr; }
+      .dash-manual-form { grid-template-columns: 1fr 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -2224,6 +2355,10 @@
         <button type="button" class="seg-btn" data-view="matrix" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8"/></svg>
           <span>Matrix</span>
+        </button>
+        <button type="button" class="seg-btn" data-view="dashboard" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <span>Dashboard</span>
         </button>
       </div>
     </div>
@@ -2446,6 +2581,9 @@
       </div>
       <div id="matrix-grid" class="matrix-grid"></div>
     </section>
+
+    <!-- Ansicht 3: Zeit-Dashboard -->
+    <section id="dashboard-view" class="dash-wrap hidden" aria-label="Zeit-Dashboard"></section>
   </main>
 
   <!-- Popover-Backdrop (Mobile) & Popovers als direkte Kinder von <body> (iOS-Safari-sicher) -->
@@ -2849,6 +2987,17 @@
           <button id="pomo-unpin-btn" type="button" class="reset-link" style="flex-shrink:0;">Lösen</button>
         </div>
 
+        <div class="form-grid-2" style="gap:8px;">
+          <input id="pomo-project-input" class="field-input" type="text" maxlength="90" placeholder="Projektname (z. B. Hochzeitsvideo)" />
+          <select id="pomo-type-select" class="field-select" aria-label="Projekt-Bereich">
+            <option value="Video">🎬 Video</option>
+            <option value="Foto">📸 Foto</option>
+            <option value="3D">🧊 3D</option>
+            <option value="Uni">🎓 Uni</option>
+            <option value="Allgemein" selected>⚡ Allgemein</option>
+          </select>
+        </div>
+
         <div id="pomo-display" class="pomo-display">25:00</div>
 
         <div class="pomo-presets">
@@ -2860,6 +3009,7 @@
         <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
           <button id="pomo-start-btn" type="button" class="btn-primary" style="height:38px; padding:0 22px; font-size:14px;">▶ Starten</button>
           <button id="pomo-reset-btn" type="button" class="btn-ghost" style="height:38px;">Zurücksetzen</button>
+          <button id="pomo-log-early-btn" type="button" class="btn-ghost" style="height:38px;" title="Bisherige Zeit im Dashboard speichern">✓ Loggen</button>
           <button id="pomo-test-alarm-btn" type="button" class="btn-ghost" style="height:38px;" title="Alarm-Signal probehören">🔔 Test</button>
         </div>
 
@@ -2908,9 +3058,9 @@
       </span>
       <span>Neu</span>
     </button>
-    <button type="button" class="m-tab" id="m-tab-batch">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-      <span>Mehrere</span>
+    <button type="button" class="m-tab" data-m-view="dashboard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      <span>Dashboard</span>
     </button>
     <button type="button" class="m-tab" id="m-tab-account">
       <span style="position:relative; display:inline-flex;">
@@ -3121,6 +3271,9 @@
       tasks: [],
       categories: [],
       recurringTemplates: [],
+      timeLogs: [],
+      dashRange: '30d',
+      dashType: 'all',
       notifications: [],
       alertedMap: {}, // { taskId: 'warn' | 'critical' }
       theme: 'light',
@@ -3165,11 +3318,12 @@
             : structuredClone(DEFAULT_CATEGORIES);
           state.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
           state.recurringTemplates = Array.isArray(parsed.recurringTemplates) ? parsed.recurringTemplates : [];
+          state.timeLogs = Array.isArray(parsed.timeLogs) ? parsed.timeLogs : [];
           state.alertedMap = parsed.alertedMap || {};
           state.theme = (parsed.theme === 'dark' || parsed.theme === 'admiral') ? parsed.theme : 'light';
           state.rpg = parsed.rpg || null;
           state.soundEnabled = parsed.soundEnabled !== false;
-          state.view = parsed.view === 'matrix' ? 'matrix' : 'kanban';
+          state.view = (parsed.view === 'matrix' || parsed.view === 'dashboard') ? parsed.view : 'kanban';
           state.sortBy = parsed.sortBy || 'manual';
           state.hideDoneInMatrix = Boolean(parsed.hideDoneInMatrix);
           return;
@@ -3187,6 +3341,7 @@
         tasks: state.tasks,
         categories: state.categories,
         recurringTemplates: state.recurringTemplates,
+        timeLogs: state.timeLogs.slice(0, 500),
         notifications: state.notifications.slice(0, 40),
         alertedMap: state.alertedMap,
         theme: state.theme,
@@ -3217,6 +3372,7 @@
           tasks: payload.tasks,
           categories: payload.categories,
           recurringTemplates: payload.recurringTemplates,
+          timeLogs: payload.timeLogs,
           notifications: payload.notifications,
           theme: payload.theme,
           rpg: payload.rpg,
@@ -3235,8 +3391,71 @@
        APPLE-HIG WEB AUDIO API SOUND ENGINE (DEZENT & RUHIG)
        ========================================================================= */
     let audioCtx = null;
+    let audioUnlocked = false;
+    let alarmAudioEl = null;
+
+    function buildAlarmWavUrl() {
+      const sampleRate = 22050;
+      const durationSec = 2.1;
+      const numSamples = Math.floor(sampleRate * durationSec);
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      const chimes = [0, 0.72, 1.44];
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let sample = 0;
+        for (const start of chimes) {
+          const dt = t - start;
+          if (dt >= 0 && dt < 0.24) {
+            const env = Math.min(1, dt / 0.01) * Math.exp(-dt * 9);
+            sample += Math.sin(2 * Math.PI * 880 * dt) * 0.45 * env;
+            sample += Math.sin(2 * Math.PI * 1318.51 * dt) * 0.18 * env;
+          }
+          const dt2 = t - (start + 0.16);
+          if (dt2 >= 0 && dt2 < 0.34) {
+            const env2 = Math.min(1, dt2 / 0.01) * Math.exp(-dt2 * 7);
+            sample += Math.sin(2 * Math.PI * 1046.5 * dt2) * 0.48 * env2;
+            sample += Math.sin(2 * Math.PI * 1567.98 * dt2) * 0.16 * env2;
+          }
+        }
+        const clamped = Math.max(-1, Math.min(1, sample));
+        view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+      }
+      return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    }
+
+    function ensureAlarmAudioEl() {
+      if (!alarmAudioEl) {
+        try {
+          alarmAudioEl = new Audio(buildAlarmWavUrl());
+          alarmAudioEl.preload = 'auto';
+          alarmAudioEl.playsInline = true;
+        } catch (_) {}
+      }
+      return alarmAudioEl;
+    }
 
     function getAudioContext() {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (_) {}
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return null;
@@ -3247,6 +3466,27 @@
       }
       return audioCtx;
     }
+
+    // iOS Safari & PWA Audio-Unlock beim allerersten Tippen
+    function unlockIosAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      const ctx = getAudioContext();
+      if (ctx) {
+        try {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        } catch (_) {}
+      }
+      ensureAlarmAudioEl();
+    }
+    ['touchstart', 'pointerdown', 'click'].forEach(ev => {
+      document.addEventListener(ev, unlockIosAudio, { once: true, passive: true });
+    });
 
     function playTone(ctx, { freq, endFreq = null, type = 'sine', start = 0, duration = 0.08, gain = 0.045 }) {
       const now = ctx.currentTime + start;
@@ -3266,37 +3506,57 @@
       osc.stop(now + duration + 0.015);
     }
 
+    function renderSound(ctx, kind) {
+      if (kind === 'subtask') {
+        playTone(ctx, { freq: 587.33, endFreq: 783.99, type: 'sine', duration: 0.065, gain: 0.06 });
+      } else if (kind === 'done') {
+        playTone(ctx, { freq: 523.25, type: 'sine', start: 0, duration: 0.16, gain: 0.08 });
+        playTone(ctx, { freq: 659.25, type: 'sine', start: 0.065, duration: 0.22, gain: 0.08 });
+        playTone(ctx, { freq: 783.99, type: 'triangle', start: 0.12, duration: 0.26, gain: 0.04 });
+      } else if (kind === 'move') {
+        playTone(ctx, { freq: 260, endFreq: 175, type: 'sine', duration: 0.055, gain: 0.065 });
+      } else if (kind === 'alert') {
+        playTone(ctx, { freq: 440, type: 'sine', start: 0, duration: 0.18, gain: 0.08 });
+        playTone(ctx, { freq: 392, type: 'sine', start: 0.17, duration: 0.24, gain: 0.07 });
+      } else if (kind === 'alarm') {
+        [0, 0.72, 1.44].forEach(offset => {
+          playTone(ctx, { freq: 880, type: 'sine', start: offset, duration: 0.22, gain: 0.22 });
+          playTone(ctx, { freq: 1318.51, type: 'triangle', start: offset, duration: 0.18, gain: 0.09 });
+          playTone(ctx, { freq: 1046.5, type: 'sine', start: offset + 0.16, duration: 0.28, gain: 0.22 });
+          playTone(ctx, { freq: 1567.98, type: 'triangle', start: offset + 0.16, duration: 0.24, gain: 0.08 });
+        });
+      }
+    }
+
     function playSound(kind) {
       if (!state.soundEnabled) return;
+      if (kind === 'alarm') {
+        if (navigator.vibrate) {
+          try { navigator.vibrate([220, 110, 220, 110, 380]); } catch (_) {}
+        }
+        // HTML5 Audio WAV-Fallback: funktioniert auf iOS Safari & Home-Screen-PWAs auch im Stummmodus
+        const el = ensureAlarmAudioEl();
+        if (el) {
+          try {
+            el.currentTime = 0;
+            const p = el.play();
+            if (p && typeof p.then === 'function') {
+              p.catch(() => {
+                const ctx = getAudioContext();
+                if (ctx) ctx.resume().then(() => renderSound(ctx, 'alarm')).catch(() => {});
+              });
+            }
+            return;
+          } catch (_) {}
+        }
+      }
       const ctx = getAudioContext();
       if (!ctx) return;
       try {
-        if (kind === 'subtask') {
-          // Weicher, kurzer Bestätigungs-Tick beim Abhaken einer Unteraufgabe
-          playTone(ctx, { freq: 587.33, endFreq: 783.99, type: 'sine', duration: 0.065, gain: 0.038 });
-        } else if (kind === 'done') {
-          // Ruhiger, warmer Apple-Zweiklang (C5 -> E5 -> sanfte Quinte G5)
-          playTone(ctx, { freq: 523.25, type: 'sine', start: 0, duration: 0.16, gain: 0.048 });
-          playTone(ctx, { freq: 659.25, type: 'sine', start: 0.065, duration: 0.22, gain: 0.048 });
-          playTone(ctx, { freq: 783.99, type: 'triangle', start: 0.12, duration: 0.26, gain: 0.022 });
-        } else if (kind === 'move') {
-          // Subtiles, taktiles Einrast-Geräusch für Drag & Drop
-          playTone(ctx, { freq: 260, endFreq: 175, type: 'sine', duration: 0.055, gain: 0.045 });
-        } else if (kind === 'alert') {
-          // Sanfter Doppel-Hinweis für kritische / überfällige Deadlines
-          playTone(ctx, { freq: 440, type: 'sine', start: 0, duration: 0.18, gain: 0.045 });
-          playTone(ctx, { freq: 392, type: 'sine', start: 0.17, duration: 0.24, gain: 0.04 });
-        } else if (kind === 'alarm') {
-          // Klarer 3-fach Marine-Glocken-Alarm für Pomodoro-Ende
-          [0, 0.85, 1.7].forEach(offset => {
-            playTone(ctx, { freq: 880, type: 'sine', start: offset, duration: 0.22, gain: 0.14 });
-            playTone(ctx, { freq: 1318.51, type: 'triangle', start: offset, duration: 0.18, gain: 0.06 });
-            playTone(ctx, { freq: 1046.5, type: 'sine', start: offset + 0.18, duration: 0.28, gain: 0.14 });
-            playTone(ctx, { freq: 1567.98, type: 'triangle', start: offset + 0.18, duration: 0.24, gain: 0.05 });
-          });
-          if (navigator.vibrate) {
-            try { navigator.vibrate([220, 110, 220, 110, 380]); } catch (_) {}
-          }
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(() => renderSound(ctx, kind)).catch(() => {});
+        } else {
+          renderSound(ctx, kind);
         }
       } catch (_) {}
     }
@@ -4531,10 +4791,13 @@
         b.setAttribute('aria-selected', String(active));
       });
 
-      document.getElementById('view-title').textContent = state.view === 'kanban' ? 'Kanban-Board' : 'Eisenhower-Matrix';
+      const titleMap = { kanban: 'Kanban-Board', matrix: 'Eisenhower-Matrix', dashboard: 'Zeit-Dashboard' };
+      document.getElementById('view-title').textContent = titleMap[state.view] || 'Kanban-Board';
       const openCount = state.tasks.filter(t => t.kanbanStatus !== 'done').length;
       const doneCount = state.tasks.length - openCount;
-      document.getElementById('view-meta').textContent = `${openCount} offen · ${doneCount} erledigt`;
+      document.getElementById('view-meta').textContent = state.view === 'dashboard'
+        ? `${state.timeLogs.length} Sessions erfasst`
+        : `${openCount} offen · ${doneCount} erledigt`;
 
       const recCountEl = document.getElementById('recurring-chip-count');
       if (recCountEl) {
@@ -4578,14 +4841,28 @@
       // Views
       const kbView = document.getElementById('kanban-view');
       const mxView = document.getElementById('matrix-view');
+      const dbView = document.getElementById('dashboard-view');
+      const qaBar = document.getElementById('quick-add-bar');
+      const mScope = document.getElementById('mobile-scope-bar');
+      const isDash = state.view === 'dashboard';
+      if (qaBar) qaBar.classList.toggle('hidden', isDash);
+      if (mScope) mScope.classList.toggle('hidden', isDash);
+
       if (state.view === 'kanban') {
         kbView.classList.remove('hidden');
         mxView.classList.add('hidden');
+        dbView.classList.add('hidden');
         renderKanban();
-      } else {
+      } else if (state.view === 'matrix') {
         kbView.classList.add('hidden');
         mxView.classList.remove('hidden');
+        dbView.classList.add('hidden');
         renderMatrix();
+      } else {
+        kbView.classList.add('hidden');
+        mxView.classList.add('hidden');
+        dbView.classList.remove('hidden');
+        renderDashboard();
       }
 
       // Falls Popovers offen sind, aktuell halten
@@ -5432,6 +5709,7 @@
               if (Array.isArray(data.categories) && data.categories.length > 0) state.categories = data.categories;
               if (Array.isArray(data.notifications)) state.notifications = data.notifications;
               if (Array.isArray(data.recurringTemplates)) state.recurringTemplates = data.recurringTemplates;
+              if (Array.isArray(data.timeLogs)) state.timeLogs = data.timeLogs;
               if (data.rpg) state.rpg = data.rpg;
               if (data.theme) state.theme = data.theme;
               persistState(false);
@@ -5684,10 +5962,7 @@
       });
     });
     document.getElementById('m-tab-add').addEventListener('click', () => openTaskModal());
-    document.getElementById('m-tab-batch').addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      toggleBatchMode(true);
-    });
+    // Dashboard-Tab wird über data-m-view="dashboard" gesteuert
     document.getElementById('m-tab-account').addEventListener('click', () => {
       document.getElementById('account-modal').classList.remove('hidden');
     });
@@ -6050,6 +6325,7 @@
           tasks: state.tasks,
           categories: state.categories,
           recurringTemplates: state.recurringTemplates,
+          timeLogs: state.timeLogs,
           rpg: state.rpg
         };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -6077,6 +6353,7 @@
           if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
           if (Array.isArray(parsed.categories) && parsed.categories.length) state.categories = parsed.categories;
           if (Array.isArray(parsed.recurringTemplates)) state.recurringTemplates = parsed.recurringTemplates;
+          if (Array.isArray(parsed.timeLogs)) state.timeLogs = parsed.timeLogs;
           if (parsed.rpg) state.rpg = parsed.rpg;
           persistState();
           render();
@@ -6697,7 +6974,16 @@
       state.rpg.weekStats.focusMinutes += pomo.durationMin;
       const rw = getPomoRewards(pomo.durationMin);
       const pinnedTask = pomo.pinnedTaskId ? state.tasks.find(t => t.id === pomo.pinnedTaskId) : null;
-      const label = pinnedTask ? pinnedTask.title : (pomo.pinnedLabel || `Fokus-Session (${pomo.durationMin} Min.)`);
+      const customProj = (document.getElementById('pomo-project-input')?.value || '').trim();
+      const label = pinnedTask ? pinnedTask.title : (customProj || pomo.pinnedLabel || `Fokus-Session (${pomo.durationMin} Min.)`);
+      const selType = document.getElementById('pomo-type-select')?.value || detectProjectType(label, pinnedTask?.categoryId);
+      addTimeLog({
+        taskId: pinnedTask ? pinnedTask.id : null,
+        project: label,
+        projectType: selType,
+        categoryId: pinnedTask ? pinnedTask.categoryId : null,
+        minutes: pomo.durationMin
+      });
       playSound('alarm');
       sendBrowserNotification('🔔 Haki-Fokus abgeschlossen!', `${label} · +${rw.xp} XP · -${rw.dmg} Boss-HP`);
       grantReward({ berry: rw.berry, xp: rw.xp, dmg: rw.dmg, label: `🔔 ${label}` });
@@ -6705,6 +6991,7 @@
       savePomoState();
       persistState();
       updatePomoUI();
+      if (state.view === 'dashboard') renderDashboard();
     }
 
     function startPomoLoop() {
@@ -6765,6 +7052,11 @@
     function pinTaskToPomo(taskId, minutes = 25, autoStart = false) {
       pomo.pinnedTaskId = taskId;
       pomo.pinnedLabel = null;
+      const task = state.tasks.find(t => t.id === taskId);
+      const pInp = document.getElementById('pomo-project-input');
+      const pSel = document.getElementById('pomo-type-select');
+      if (pInp) pInp.value = task ? task.title : '';
+      if (pSel) pSel.value = task ? detectProjectType(task.title, task.categoryId) : 'Allgemein';
       setPomoDuration(minutes);
       document.getElementById('pomo-modal').classList.remove('hidden');
       if (autoStart) startPomo();
@@ -6797,6 +7089,302 @@
     document.querySelectorAll('.pomo-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => setPomoDuration(Number(btn.dataset.pomoMin)));
     });
+
+    /* =========================================================================
+       ZEIT-DASHBOARD ENGINE (PROJEKT-TRACKING, DURCHSCHNITTE & KALKULATION)
+       ========================================================================= */
+    const PROJECT_TYPES = [
+      { id: 'Video', label: '🎬 Video', color: '#C85A53' },
+      { id: 'Foto', label: '📸 Foto', color: '#C28B37' },
+      { id: '3D', label: '🧊 3D', color: '#7E6FA8' },
+      { id: 'Uni', label: '🎓 Uni', color: '#4A7B9D' },
+      { id: 'Allgemein', label: '⚡ Allgemein', color: '#5A8F76' }
+    ];
+
+    function detectProjectType(title, categoryId = null) {
+      const t = String(title || '').toLowerCase();
+      if (/(video|schnitt|davinci|resolve|color|grading|reel|youtube|aftermovie|film|clip|premiere|audio)/i.test(t)) return 'Video';
+      if (/(foto|photo|shooting|lightroom|retusche|hochzeit|automotive|kamera|bilder)/i.test(t)) return 'Foto';
+      if (/(3d|blender|cad|catia|render|modell|mesh|shader|animation)/i.test(t)) return '3D';
+      if (categoryId === 'cat_uni' || /(uni|vorlesung|klausur|tutorium|skript|mathe|medien|modul|abgabe)/i.test(t)) return 'Uni';
+      return 'Allgemein';
+    }
+
+    function formatMinutesHuman(totalMin) {
+      const m = Math.max(0, Math.round(Number(totalMin) || 0));
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      if (h === 0) return `${rem} Min.`;
+      if (rem === 0) return `${h} Std.`;
+      return `${h} Std. ${rem} Min.`;
+    }
+
+    function addTimeLog({ taskId = null, project = 'Fokus-Session', projectType = 'Allgemein', categoryId = null, minutes = 25 }) {
+      const mins = Math.max(1, Math.round(Number(minutes) || 0));
+      state.timeLogs.unshift({
+        id: uid('tlog'),
+        taskId,
+        project: String(project || 'Fokus-Session').trim().slice(0, 120),
+        projectType: PROJECT_TYPES.some(p => p.id === projectType) ? projectType : 'Allgemein',
+        categoryId,
+        minutes: mins,
+        endedAt: Date.now()
+      });
+      if (state.timeLogs.length > 500) state.timeLogs = state.timeLogs.slice(0, 500);
+    }
+
+    document.getElementById('pomo-log-early-btn').addEventListener('click', () => {
+      syncPomoRemaining();
+      const totalSec = pomo.durationMin * 60;
+      const elapsedSec = Math.max(0, totalSec - pomo.remainingSec);
+      const elapsedMin = Math.round(elapsedSec / 60);
+      if (elapsedMin < 1) {
+        showToast('Mindestens 1 Minute Fokuszeit nötig zum Loggen', 'warn');
+        return;
+      }
+      pausePomo();
+      const pinnedTask = pomo.pinnedTaskId ? state.tasks.find(t => t.id === pomo.pinnedTaskId) : null;
+      const customProj = (document.getElementById('pomo-project-input')?.value || '').trim();
+      const label = pinnedTask ? pinnedTask.title : (customProj || pomo.pinnedLabel || 'Fokus-Session');
+      const selType = document.getElementById('pomo-type-select')?.value || detectProjectType(label, pinnedTask?.categoryId);
+      addTimeLog({
+        taskId: pinnedTask ? pinnedTask.id : null,
+        project: label,
+        projectType: selType,
+        categoryId: pinnedTask ? pinnedTask.categoryId : null,
+        minutes: elapsedMin
+      });
+      ensureRpgState();
+      state.rpg.weekStats.focusMinutes += elapsedMin;
+      const rw = getPomoRewards(elapsedMin);
+      playSound('done');
+      grantReward({ berry: 0, xp: rw.xp, dmg: rw.dmg, label: `✓ Geloggt: ${label} (${elapsedMin} Min.)` });
+      pomo.remainingSec = pomo.durationMin * 60;
+      savePomoState();
+      persistState();
+      updatePomoUI();
+      if (state.view === 'dashboard') renderDashboard();
+    });
+
+    function renderDashboard() {
+      const root = document.getElementById('dashboard-view');
+      if (!root) return;
+
+      const now = Date.now();
+      const cutoff = state.dashRange === '7d' ? now - 7 * 86400000
+        : (state.dashRange === '30d' ? now - 30 * 86400000 : 0);
+
+      const rangeLogs = (state.timeLogs || []).filter(l => (l.endedAt || 0) >= cutoff);
+      const filteredLogs = state.dashType === 'all'
+        ? rangeLogs
+        : rangeLogs.filter(l => l.projectType === state.dashType);
+
+      const totalMin = filteredLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+      const sessionCount = filteredLogs.length;
+      const avgSession = sessionCount > 0 ? Math.round(totalMin / sessionCount) : 0;
+
+      // Gruppierung nach Projektname
+      const projMap = new Map();
+      for (const l of filteredLogs) {
+        const key = (l.project || 'Unbenannt').trim().toLowerCase();
+        if (!projMap.has(key)) {
+          projMap.set(key, {
+            name: l.project || 'Unbenannt',
+            type: l.projectType || 'Allgemein',
+            minutes: 0,
+            sessions: 0,
+            lastAt: l.endedAt || 0,
+            taskId: l.taskId || null
+          });
+        }
+        const entry = projMap.get(key);
+        entry.minutes += Number(l.minutes) || 0;
+        entry.sessions += 1;
+        if ((l.endedAt || 0) > entry.lastAt) entry.lastAt = l.endedAt;
+      }
+      const projects = [...projMap.values()].sort((a, b) => b.minutes - a.minutes);
+      const avgPerProject = projects.length > 0 ? Math.round(totalMin / projects.length) : 0;
+
+      // Gruppierung nach Bereich (für Balkendiagramm)
+      const typeStats = PROJECT_TYPES.map(pt => {
+        const logs = rangeLogs.filter(l => l.projectType === pt.id);
+        const mins = logs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+        const uniqProjs = new Set(logs.map(l => (l.project || '').trim().toLowerCase())).size;
+        return { ...pt, mins, sessions: logs.length, avgProj: uniqProjs > 0 ? Math.round(mins / uniqProjs) : 0 };
+      });
+      const maxTypeMin = Math.max(1, ...typeStats.map(t => t.mins));
+      const allRangeMin = Math.max(1, rangeLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0));
+
+      root.innerHTML = `
+        <div class="dash-toolbar">
+          <div class="smart-bar">
+            <button type="button" class="chip${state.dashRange === '7d' ? ' active' : ''}" data-drange="7d">7 Tage</button>
+            <button type="button" class="chip${state.dashRange === '30d' ? ' active' : ''}" data-drange="30d">30 Tage</button>
+            <button type="button" class="chip${state.dashRange === 'all' ? ' active' : ''}" data-drange="all">Alle</button>
+          </div>
+          <div class="smart-bar">
+            <button type="button" class="chip${state.dashType === 'all' ? ' active' : ''}" data-dtype="all">Alle Bereiche</button>
+            ${PROJECT_TYPES.map(pt => `<button type="button" class="chip${state.dashType === pt.id ? ' active' : ''}" data-dtype="${pt.id}">${pt.label}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="dash-kpi-grid">
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">${formatMinutesHuman(totalMin)}</span>
+            <span class="dash-kpi-lbl">Investierte Zeit</span>
+          </div>
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">${projects.length}</span>
+            <span class="dash-kpi-lbl">Projekte / Aufgaben</span>
+          </div>
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">${formatMinutesHuman(avgPerProject)}</span>
+            <span class="dash-kpi-lbl">Ø pro Projekt</span>
+          </div>
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">${avgSession} Min.</span>
+            <span class="dash-kpi-lbl">Ø pro Session (${sessionCount}x)</span>
+          </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-title">
+            <span>⏱ Zeit manuell nachtragen</span>
+            <span style="font-size:11px; font-weight:400; color:var(--text-secondary);">Falls der Timer mal nicht lief</span>
+          </div>
+          <form id="dash-manual-form" class="dash-manual-form">
+            <input id="dm-project" class="field-input" type="text" required maxlength="100" placeholder="Projektname (z. B. Audi Reel Schnitt)" />
+            <select id="dm-type" class="field-select">
+              ${PROJECT_TYPES.map(pt => `<option value="${pt.id}">${pt.label}</option>`).join('')}
+            </select>
+            <input id="dm-minutes" class="field-input tabular" type="number" min="1" max="1440" value="30" required placeholder="Min." />
+            <button type="submit" class="btn-primary" style="height:34px; justify-content:center;">+ Eintragen</button>
+          </form>
+        </div>
+
+        <div class="dash-grid-2">
+          <div class="dash-card">
+            <div class="dash-card-title"><span>📊 Zeit &amp; Ø nach Bereich</span></div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${typeStats.map(ts => {
+                const pct = rangeLogs.length > 0 ? Math.round((ts.mins / allRangeMin) * 100) : 0;
+                const barW = ts.mins > 0 ? Math.max(4, Math.round((ts.mins / maxTypeMin) * 100)) : 0;
+                return `
+                  <div class="dash-bar-row">
+                    <div class="dash-bar-top">
+                      <span style="font-weight:500;">${ts.label}</span>
+                      <span class="tabular" style="color:var(--text-secondary);">
+                        <strong style="color:var(--text-primary);">${formatMinutesHuman(ts.mins)}</strong> (${pct}%)
+                        ${ts.avgProj > 0 ? ` · Ø ${formatMinutesHuman(ts.avgProj)}/Proj.` : ''}
+                      </span>
+                    </div>
+                    <div class="rpg-bar-track" style="height:7px;">
+                      <div class="rpg-bar-fill" style="width:${barW}%; background:${ts.color};"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="dash-card">
+            <div class="dash-card-title">
+              <span>🎬 Projekte im Überblick</span>
+              <span class="tabular" style="font-size:11px; color:var(--text-secondary);">${projects.length} gesamt</span>
+            </div>
+            <div class="dash-proj-list">
+              ${projects.length === 0 ? `<div class="empty-state" style="min-height:90px;">Noch keine Zeiten erfasst — starte einfach den Pomodoro-Timer oder trage oben eine Session nach.</div>` : projects.map(p => {
+                const pt = PROJECT_TYPES.find(x => x.id === p.type) || PROJECT_TYPES[4];
+                const dStr = p.lastAt ? new Date(p.lastAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
+                return `
+                  <div class="dash-proj-row">
+                    <div style="min-width:0;">
+                      <div style="font-size:13px; font-weight:600; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(p.name)}</div>
+                      <div style="font-size:11px; color:var(--text-secondary); margin-top:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span class="dash-type-badge" style="color:${pt.color};">${pt.label}</span>
+                        <span class="tabular">${p.sessions}x · Ø ${Math.round(p.minutes / p.sessions)} Min. · zuletzt ${dStr}</span>
+                      </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                      <span class="tabular" style="font-size:13px; font-weight:700; color:var(--text-primary);">${formatMinutesHuman(p.minutes)}</span>
+                      <button type="button" class="micro-action dash-start-proj" data-pname="${esc(p.name)}" data-ptype="${pt.id}" data-tid="${p.taskId || ''}">▶</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-title">
+            <span>🕒 Letzte Sessions</span>
+            <span class="tabular" style="font-size:11px; color:var(--text-secondary);">Neueste 15</span>
+          </div>
+          <div class="dash-proj-list">
+            ${filteredLogs.length === 0 ? `<div class="empty-state" style="min-height:70px;">Keine Sessions im gewählten Zeitraum</div>` : filteredLogs.slice(0, 15).map(l => {
+              const pt = PROJECT_TYPES.find(x => x.id === l.projectType) || PROJECT_TYPES[4];
+              const dt = new Date(l.endedAt || Date.now());
+              const dtStr = `${dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} · ${dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+              return `
+                <div class="dash-proj-row">
+                  <div style="min-width:0;">
+                    <div style="font-size:13px; font-weight:500; color:var(--text-primary);">${esc(l.project)}</div>
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${pt.label} · ${dtStr}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                    <span class="tabular" style="font-size:12px; font-weight:600;">${formatMinutesHuman(l.minutes)}</span>
+                    <button type="button" class="micro-action dash-del-log" data-lid="${l.id}" style="color:var(--q1-accent);" title="Eintrag löschen">×</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-drange]').forEach(b => {
+        b.addEventListener('click', () => { state.dashRange = b.dataset.drange; renderDashboard(); });
+      });
+      root.querySelectorAll('[data-dtype]').forEach(b => {
+        b.addEventListener('click', () => { state.dashType = b.dataset.dtype; renderDashboard(); });
+      });
+      root.querySelectorAll('.dash-start-proj').forEach(b => {
+        b.addEventListener('click', () => {
+          pomo.pinnedTaskId = b.dataset.tid || null;
+          pomo.pinnedLabel = b.dataset.tid ? null : b.dataset.pname;
+          const pInp = document.getElementById('pomo-project-input');
+          const pSel = document.getElementById('pomo-type-select');
+          if (pInp) pInp.value = b.dataset.pname;
+          if (pSel) pSel.value = b.dataset.ptype || 'Allgemein';
+          setPomoDuration(25);
+          document.getElementById('pomo-modal').classList.remove('hidden');
+        });
+      });
+      root.querySelectorAll('.dash-del-log').forEach(b => {
+        b.addEventListener('click', () => {
+          state.timeLogs = state.timeLogs.filter(x => x.id !== b.dataset.lid);
+          persistState();
+          renderDashboard();
+          showToast('Zeiteintrag gelöscht');
+        });
+      });
+      const mForm = document.getElementById('dash-manual-form');
+      if (mForm) {
+        mForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const proj = document.getElementById('dm-project').value.trim();
+          const type = document.getElementById('dm-type').value;
+          const mins = parseInt(document.getElementById('dm-minutes').value, 10);
+          if (!proj || !mins || mins < 1) return;
+          addTimeLog({ project: proj, projectType: type, minutes: mins });
+          playSound('subtask');
+          persistState();
+          renderDashboard();
+          showToast(`+${formatMinutesHuman(mins)} für „${proj}“ eingetragen`, 'success');
+        });
+      }
+    }
 
     /* --- Nächster Zug (Anti-Entscheidungsmüdigkeit) --- */
     function pickNextMoveTask(excludeId = null) {
