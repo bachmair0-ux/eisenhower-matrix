@@ -2325,7 +2325,7 @@
       <div id="rpg-boss-box" title="Klicken für Wochen-Beute &amp; Statistik">
         <div class="rpg-rank-row">
           <span id="rpg-boss-name" style="font-size:12px; font-weight:600;">☠️ Wochen-Boss</span>
-          <span id="rpg-boss-hp" class="tabular" style="font-size:11px; color:var(--q1-accent); font-weight:600;">1000 / 1000 HP</span>
+          <span id="rpg-boss-hp" class="tabular" style="font-size:11px; color:var(--q1-accent); font-weight:600;">2500 / 2500 HP</span>
         </div>
         <div class="rpg-bar-track"><div id="rpg-boss-bar" class="rpg-bar-fill boss" style="width:100%;"></div></div>
       </div>
@@ -2863,7 +2863,7 @@
         </div>
 
         <div id="pomo-reward-hint" style="text-align:center; font-size:12px; color:var(--text-secondary);">
-          Belohnung bei Abschluss: <strong>+150 ฿</strong> · <strong>+75 XP</strong> · <strong>-100 Boss-HP</strong>
+          Belohnung bei Abschluss: <strong>+60 XP</strong> · <strong>-60 Boss-HP</strong> (Fokus-Boost)
         </div>
       </div>
     </div>
@@ -6114,22 +6114,22 @@
     ];
 
     const SIDE_QUESTS = [
-      { id: 'sq_guitar', title: '15 Min. gezielt Gitarre üben', desc: 'Riff, Technik oder Song-Part sauber üben', berry: 250, xp: 60, dmg: 80 },
-      { id: 'sq_clean', title: '10 Min. Wohnung / Küche klar Schiff', desc: 'Kurz aufräumen, Spüle oder Schreibtisch', berry: 200, xp: 40, dmg: 60 },
-      { id: 'sq_move', title: '15 Min. Dehnen / kurzes Workout', desc: 'Kurz rausgehen, Mobility oder paar Sätze', berry: 250, xp: 60, dmg: 80 },
-      { id: 'sq_study', title: '15 Min. Stoff wiederholen', desc: 'Vorlesungsnotizen durchgehen oder Karteikarten', berry: 250, xp: 75, dmg: 90 }
+      { id: 'sq_guitar', title: '15 Min. gezielt Gitarre üben', desc: 'Riff, Technik oder Song-Part sauber üben', berry: 100, xp: 50, dmg: 60 },
+      { id: 'sq_clean', title: '10 Min. Wohnung / Küche klar Schiff', desc: 'Kurz aufräumen, Spüle oder Schreibtisch', berry: 80, xp: 40, dmg: 50 },
+      { id: 'sq_move', title: '15 Min. Dehnen / kurzes Workout', desc: 'Kurz rausgehen, Mobility oder paar Sätze', berry: 100, xp: 50, dmg: 60 },
+      { id: 'sq_study', title: '15 Min. Stoff wiederholen', desc: 'Vorlesungsnotizen durchgehen oder Karteikarten', berry: 100, xp: 60, dmg: 60 }
     ];
 
     const SHOP_ITEMS = [
-      { id: 'rl_anime', group: 'rl', title: '1 Folge Anime / 30 Min. YT', desc: 'Entspannt im Bett schauen – komplett verdient.', price: 400, landgangFree: true },
-      { id: 'rl_solo', group: 'rl', title: 'Guilt-Free Solo-Pass', desc: 'Bewusst & ohne schlechtes Gewissen.', price: 600, landgangFree: false },
-      { id: 'rl_binge', group: 'rl', title: 'Bett-Chill-Abend (2 Std.)', desc: 'Feierabend-Loot für Anime oder YouTube.', price: 1200, landgangFree: true },
-      { id: 'rl_jam', group: 'rl', title: 'Freies Jammen (Gitarre)', desc: 'Einfach klimpern (Üben als Quest ist gratis + gibt ฿).', price: 300, landgangFree: true },
-      { id: 'rl_bar', group: 'rl', title: 'Mit Freunden in eine Bar', desc: 'Sozialer Abend – Vorschuss erlaubt.', price: 3500, landgangFree: true },
-      { id: 'rl_weed', group: 'rl', title: 'Bewusster Konsum (Kiffen)', desc: 'Kein Vorschuss möglich. Jede freie Woche gibt +10 % Clear-Mind-Haki.', price: 2800, noCredit: true, isClearMindItem: true },
-      { id: 'pw_shield', group: 'pw', title: 'Seestein-Schild (Streak-Freeze)', desc: 'Friert deine Routinen bei Krankheit/Stress ein.', price: 1000 },
-      { id: 'pw_haki', group: 'pw', title: 'Haki-Boost (2x XP & Boss-DMG)', desc: 'Aktiviert für 2 Stunden doppelte Belohnung.', price: 800 },
-      { id: 'pw_buster', group: 'pw', title: 'Buster Call (-250 Boss-HP)', desc: 'Sofortiger massiver Schaden am Wochen-Boss.', price: 1200 },
+      { id: 'rl_anime', group: 'rl', title: '1 Folge Anime / 30 Min. YT', desc: 'Entspannt im Bett schauen – komplett verdient.', price: 300, landgangFree: true },
+      { id: 'rl_solo', group: 'rl', title: 'Guilt-Free Solo-Pass', desc: 'Bewusst & ohne schlechtes Gewissen.', price: 500, landgangFree: false },
+      { id: 'rl_binge', group: 'rl', title: 'Bett-Chill-Abend (2 Std.)', desc: 'Feierabend-Loot für Anime oder YouTube.', price: 900, landgangFree: true },
+      { id: 'rl_jam', group: 'rl', title: 'Freies Jammen (Gitarre)', desc: 'Einfach klimpern (Üben als Quest ist gratis + gibt ฿).', price: 250, landgangFree: true },
+      { id: 'rl_bar', group: 'rl', title: 'Mit Freunden in eine Bar', desc: 'Sozialer Abend – Vorschuss erlaubt.', price: 2000, landgangFree: true },
+      { id: 'rl_weed', group: 'rl', title: 'Bewusster Konsum (Kiffen)', desc: 'Kein Vorschuss möglich. Jede freie Woche gibt +10 % Clear-Mind-Haki.', price: 2500, noCredit: true, isClearMindItem: true },
+      { id: 'pw_shield', group: 'pw', title: 'Seestein-Schild (Streak-Freeze)', desc: 'Friert deine Routinen bei Krankheit/Stress ein.', price: 800 },
+      { id: 'pw_haki', group: 'pw', title: 'Haki-Boost (2x XP & Boss-DMG)', desc: 'Aktiviert für 2 Stunden doppelte Belohnung.', price: 500 },
+      { id: 'pw_buster', group: 'pw', title: 'Buster Call (-250 Boss-HP)', desc: 'Sofortiger massiver Schaden am Wochen-Boss.', price: 600 },
       { id: 'pw_admiral', group: 'pw', title: 'Admiral-Theme (Dark-Orange)', desc: 'Schaltet den kontrastreichen Anime-Look frei.', price: 1500, oneTime: true }
     ];
 
@@ -6148,13 +6148,13 @@
           xp: 0,
           berry: 300,
           bossWeek: getWeekKey(),
-          bossHp: 1000,
-          bossMaxHp: 1000,
+          bossHp: 2500,
+          bossMaxHp: 2500,
           bossDefeated: false,
           raidActive: false,
           raidTier: 0,
           raidHp: 0,
-          raidMaxHp: 1500,
+          raidMaxHp: 2000,
           raidsCleared: 0,
           hakiUntil: 0,
           shields: 1,
@@ -6175,19 +6175,19 @@
       if (typeof state.rpg.raidActive !== 'boolean') state.rpg.raidActive = false;
       if (typeof state.rpg.raidTier !== 'number') state.rpg.raidTier = 0;
       if (typeof state.rpg.raidHp !== 'number') state.rpg.raidHp = 0;
-      if (typeof state.rpg.raidMaxHp !== 'number') state.rpg.raidMaxHp = 1500;
+      if (typeof state.rpg.raidMaxHp !== 'number') state.rpg.raidMaxHp = 2000;
       if (typeof state.rpg.raidsCleared !== 'number') state.rpg.raidsCleared = 0;
 
       const wk = getWeekKey();
       if (state.rpg.bossWeek !== wk) {
         state.rpg.bossWeek = wk;
-        state.rpg.bossHp = 1000;
-        state.rpg.bossMaxHp = 1000;
+        state.rpg.bossHp = 2500;
+        state.rpg.bossMaxHp = 2500;
         state.rpg.bossDefeated = false;
         state.rpg.raidActive = false;
         state.rpg.raidTier = 0;
         state.rpg.raidHp = 0;
-        state.rpg.raidMaxHp = 1500;
+        state.rpg.raidMaxHp = 2000;
         state.rpg.raidsCleared = 0;
         state.rpg.weekStats = { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
       }
@@ -6255,7 +6255,7 @@
           if (state.rpg.raidHp === 0) {
             state.rpg.raidActive = false;
             state.rpg.raidsCleared += 1;
-            const raidLoot = 1000 + (state.rpg.raidTier * 500);
+            const raidLoot = 500 + (state.rpg.raidTier * 500);
             state.rpg.berry += raidLoot;
             state.rpg.weekStats.berryEarned += raidLoot;
             justDefeatedBoss = true;
@@ -6269,7 +6269,11 @@
         playSound('done');
         showToast(`⚓ Beförderung! Du bist jetzt ${newRank}!`, 'success');
       } else if (label && !silentToast) {
-        showToast(`${label}: +${finalBerry} ฿ · +${finalXp} XP`, 'success');
+        const parts = [];
+        if (finalBerry > 0) parts.push(`+${finalBerry} ฿`);
+        if (finalXp > 0) parts.push(`+${finalXp} XP`);
+        if (finalDmg > 0 && finalBerry === 0) parts.push(`-${finalDmg} Boss-HP`);
+        showToast(`${label}: ${parts.join(' · ')}`, 'success');
       }
 
       checkBoardClearBonus();
@@ -6290,14 +6294,14 @@
         state.rpg.weekStats.q1q2Done += 1;
       }
       const rewards = {
-        q1: { berry: 400, xp: 120, dmg: 180 },
-        q2: { berry: 300, xp: 100, dmg: 120 },
-        q3: { berry: 80, xp: 30, dmg: 40 },
-        q4: { berry: 30, xp: 10, dmg: 15 }
+        q1: { berry: 350, xp: 120, dmg: 180 },
+        q2: { berry: 250, xp: 100, dmg: 120 },
+        q3: { berry: 60, xp: 30, dmg: 40 },
+        q4: { berry: 20, xp: 10, dmg: 15 }
       };
       const rw = task.isUniDaily
-        ? { berry: 350, xp: 130, dmg: 180 }
-        : (isRecurring ? { berry: 180, xp: 70, dmg: 90 } : (rewards[task.eisenhowerQuadrant] || rewards.q2));
+        ? { berry: 120, xp: 50, dmg: 70 }
+        : (isRecurring ? { berry: 100, xp: 50, dmg: 60 } : (rewards[task.eisenhowerQuadrant] || rewards.q2));
       grantReward({ ...rw, label: `„${task.title}“`, silentToast: isRecurring });
     }
 
@@ -6327,7 +6331,7 @@
           ? `🏆 ${WEEKLY_BOSSES[bossIdx]} besiegt · Kaiser-Raid bereit!`
           : `☠️ ${WEEKLY_BOSSES[bossIdx]}`;
         document.getElementById('rpg-boss-hp').textContent = r.bossDefeated
-          ? (r.raidsCleared > 0 ? `${r.raidsCleared}x Raid ✓` : '0 / 1000 HP')
+          ? (r.raidsCleared > 0 ? `${r.raidsCleared}x Raid ✓` : `0 / ${r.bossMaxHp} HP`)
           : `${r.bossHp} / ${r.bossMaxHp} HP`;
         bossBar.className = 'rpg-bar-fill boss';
         bossBar.style.width = `${Math.round((r.bossHp / r.bossMaxHp) * 100)}%`;
@@ -6459,19 +6463,40 @@
       list.innerHTML = todays.map(e => `<span class="cal-pill uni">📅 ${esc(e.time)} ${esc(e.title)}</span>`).join('');
     }
 
+    function isUniCalendarEvent(title) {
+      const t = String(title || '').toLowerCase();
+      const uniSignals = ['mt-1', 'tutorium', 'vorlesung', 'übung', 'praktikum', 'seminar', 'edv', 'klausur', 'prüfung'];
+      if (uniSignals.some(k => t.includes(k))) return true;
+      const uniCat = state.categories.find(c => c.id === 'cat_uni');
+      if (uniCat && Array.isArray(uniCat.keywords)) {
+        return uniCat.keywords.some(k => k && t.includes(k.toLowerCase()));
+      }
+      return false;
+    }
+
+    function normalizeUniModuleName(title) {
+      return String(title || '')
+        .replace(/\([^)]*\)/g, '')
+        .replace(/[,\-–]?\s*\b(tutorium|vorlesung|übung|praktikum|seminar)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .replace(/[,\-–\s]+$/g, '')
+        .trim() || String(title || '').trim();
+    }
+
     function spawnUniDailyQuests(silent = false) {
       ensureRpgState();
       const today = new Date().toISOString().slice(0, 10);
-      const todays = (state.rpg.calendarEvents || []).filter(e => e.date === today);
+      const todays = (state.rpg.calendarEvents || []).filter(e => e.date === today && isUniCalendarEvent(e.title));
       let created = 0;
       for (const ev of todays) {
-        const key = `${today}_${ev.title}`;
+        const moduleName = normalizeUniModuleName(ev.title);
+        const key = `${today}_${moduleName.toLowerCase()}`;
         if (state.rpg.spawnedUniDates[key]) continue;
         state.rpg.spawnedUniDates[key] = true;
         state.tasks.unshift({
           id: uid('task'),
-          title: `Nachbereiten & Einträge abschreiben: ${ev.title}`,
-          description: `Automatische Vorlesungs-Daily-Quest (${ev.time}). Bringt +350 ฿ & kritischen Boss-Treffer.`,
+          title: `Nachbereiten & Einträge abschreiben: ${moduleName}`,
+          description: `Automatische Modul-Quest (${ev.time}). Vorlesung & Tutorium zusammengefasst (+120 ฿, +50 XP & -70 Boss-HP).`,
           deadline: new Date().setHours(23, 59, 0, 0),
           updatedAt: Date.now(),
           order: -500,
@@ -6558,9 +6583,9 @@
     function getPomoRewards(min) {
       const factor = min / 25;
       return {
-        berry: Math.round(150 * factor),
-        xp: Math.round(75 * factor),
-        dmg: Math.round(100 * factor)
+        berry: 0,
+        xp: Math.round(60 * factor),
+        dmg: Math.round(60 * factor)
       };
     }
 
@@ -6579,7 +6604,7 @@
 
       const rw = getPomoRewards(pomo.durationMin);
       if (hint) {
-        hint.innerHTML = `Belohnung bei Abschluss: <strong>+${rw.berry} ฿</strong> · <strong>+${rw.xp} XP</strong> · <strong>-${rw.dmg} Boss-HP</strong>`;
+        hint.innerHTML = `Belohnung bei Abschluss: <strong>+${rw.xp} XP</strong> · <strong>-${rw.dmg} Boss-HP</strong> (Fokus-Boost)`;
       }
 
       document.querySelectorAll('.pomo-preset-btn').forEach(b => {
@@ -6619,7 +6644,7 @@
       const rw = getPomoRewards(pomo.durationMin);
       const label = pomo.pinnedLabel || `Fokus-Session (${pomo.durationMin} Min.)`;
       playSound('done');
-      sendBrowserNotification('⏱ Haki-Fokus abgeschlossen!', `${label} · +${rw.berry} ฿`);
+      sendBrowserNotification('⏱ Haki-Fokus abgeschlossen!', `${label} · +${rw.xp} XP · -${rw.dmg} Boss-HP`);
       grantReward({ berry: rw.berry, xp: rw.xp, dmg: rw.dmg, label });
       pomo.remainingSec = pomo.durationMin * 60;
       persistState();
@@ -6746,7 +6771,7 @@
       ensureRpgState();
       const r = state.rpg;
       r.raidTier = (r.raidTier || 0) + 1;
-      r.raidMaxHp = 1000 + (r.raidTier * 500);
+      r.raidMaxHp = 1500 + (r.raidTier * 500);
       r.raidHp = r.raidMaxHp;
       r.raidActive = true;
       const kaiserName = KAISER_BOSSES[(r.raidTier - 1) % KAISER_BOSSES.length];
@@ -6767,12 +6792,12 @@
         : WEEKLY_BOSSES[bossIdx];
       const rank = getMarineRank(r.xp);
       const nextTier = (r.raidTier || 0) + 1;
-      const nextRaidHp = 1000 + (nextTier * 500);
-      const nextRaidLoot = 1000 + (nextTier * 500);
+      const nextRaidHp = 1500 + (nextTier * 500);
+      const nextRaidLoot = 500 + (nextTier * 500);
 
       let subtitle = `Noch ${r.bossHp} / ${r.bossMaxHp} HP übrig · Rang: ${rank.title}`;
       if (r.raidActive) {
-        subtitle = `Bonus-Raid läuft: noch ${r.raidHp} / ${r.raidMaxHp} HP · Loot: +${(1000 + r.raidTier * 500).toLocaleString('de-DE')} ฿`;
+        subtitle = `Bonus-Raid läuft: noch ${r.raidHp} / ${r.raidMaxHp} HP · Loot: +${(500 + r.raidTier * 500).toLocaleString('de-DE')} ฿`;
       } else if (r.bossDefeated) {
         subtitle = r.raidsCleared > 0
           ? `Wochen-Boss + ${r.raidsCleared}x Kaiser-Raid diese Woche bezwungen!`
@@ -6881,7 +6906,7 @@
           } else {
             state.rpg.wakeupDate = today;
             playSound('done');
-            grantReward({ berry: 250, xp: 80, dmg: 150, label: '☀️ First Blood (Aufgestanden!)' });
+            grantReward({ berry: 100, xp: 60, dmg: 100, label: '☀️ First Blood (Aufgestanden!)' });
             persistState();
           }
           // URL-Parameter bereinigen, damit ein Reload nicht erneut triggert
