@@ -786,12 +786,47 @@
       cursor: pointer;
     }
 
-    /* Subtasks auf der Karte */
-    .card-subtasks {
+    /* Subtasks auf der Karte (inkl. Einklapp-Funktion bei vielen Unteraufgaben) */
+    .card-subtasks-wrap {
       margin-top: 8px;
+    }
+
+    .subtasks-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: var(--bg-control);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .subtasks-toggle-btn:hover {
+      background: var(--bg-control-hover);
+      color: var(--text-primary);
+    }
+
+    .subtasks-toggle-chevron {
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.16s ease;
+    }
+    .subtasks-toggle-btn.expanded .subtasks-toggle-chevron {
+      transform: rotate(90deg);
+    }
+
+    .card-subtasks {
+      margin-top: 5px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+    .card-subtasks.no-header {
+      margin-top: 0;
     }
 
     .subtask-row {
@@ -2536,6 +2571,10 @@
           <span>Nacharbeit</span>
         </button>
 
+        <button id="btn-toggle-all-subtasks" type="button" class="chip" title="Unteraufgaben auf allen Karten ein- oder ausklappen">
+          <span>▾ Unteraufgaben</span>
+        </button>
+
         <button id="btn-toggle-done-matrix" type="button" class="chip hidden">
           <span>Erledigte ausblenden</span>
         </button>
@@ -2995,6 +3034,10 @@
           <div id="powerup-shop-grid" class="shop-grid"></div>
         </div>
         <div>
+          <div class="pop-section-label">🔔 Alarm-Klingeltöne für Pomodoro (mit Vorschau)</div>
+          <div id="ringtone-shop-grid" class="shop-grid"></div>
+        </div>
+        <div>
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
             <div class="pop-section-label" style="margin-bottom:0;">🧾 Letzte Käufe</div>
             <span id="shop-purchases-count" class="tabular" style="font-size:11px; color:var(--text-tertiary);"></span>
@@ -3035,6 +3078,11 @@
           <button type="button" class="chip pomo-preset-btn" data-pomo-min="15">15 Min · Kurz</button>
           <button type="button" class="chip pomo-preset-btn active" data-pomo-min="25">25 Min · Sprint</button>
           <button type="button" class="chip pomo-preset-btn" data-pomo-min="45">45 Min · Deep Work</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <select id="pomo-ringtone-select" class="field-select" aria-label="Alarm-Klingelton" style="flex:1;"></select>
+          <button id="pomo-ringtone-preview-btn" type="button" class="btn-ghost" style="height:34px; flex-shrink:0;" title="Ausgewählten Klingelton vorhören">▶ Vorschau</button>
         </div>
 
         <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
@@ -3376,7 +3424,8 @@
       qaBatchOpen: false,
       mobileKanbanScope: 'all',
       mobileMatrixScope: 'all',
-      pendingNfcTrigger: null
+      pendingNfcTrigger: null,
+      subtaskExpandOverrides: {} // { taskId: true | false }
     };
 
     // Firebase Runtime
@@ -3473,13 +3522,97 @@
     /* =========================================================================
        APPLE-HIG WEB AUDIO API SOUND ENGINE (DEZENT & RUHIG)
        ========================================================================= */
+    const RINGTONES = [
+      {
+        id: 'tone_marine',
+        title: '⚓ Marine-Glocke (Standard)',
+        desc: 'Klarer Doppel-Gong der Marine-Basis – ruhig & durchsetzungsstark.',
+        price: 0,
+        free: true,
+        duration: 2.1,
+        notes: [
+          { start: 0.00, dur: 0.24, f1: 880.00, f2: 1318.51, g1: 0.45, g2: 0.18, decay: 9 },
+          { start: 0.16, dur: 0.34, f1: 1046.50, f2: 1567.98, g1: 0.48, g2: 0.16, decay: 7 },
+          { start: 0.72, dur: 0.24, f1: 880.00, f2: 1318.51, g1: 0.45, g2: 0.18, decay: 9 },
+          { start: 0.88, dur: 0.34, f1: 1046.50, f2: 1567.98, g1: 0.48, g2: 0.16, decay: 7 },
+          { start: 1.44, dur: 0.24, f1: 880.00, f2: 1318.51, g1: 0.45, g2: 0.18, decay: 9 },
+          { start: 1.60, dur: 0.38, f1: 1046.50, f2: 1567.98, g1: 0.48, g2: 0.16, decay: 6 }
+        ]
+      },
+      {
+        id: 'tone_denden',
+        title: '🐌 Teleschnecken-Ruf (Purupuru)',
+        desc: 'Typisches Trillern der Teleschnecke mit finalem „Gacha!“-Klick.',
+        price: 450,
+        duration: 2.0,
+        notes: [
+          { start: 0.00, dur: 0.09, f1: 740, f2: 980, g1: 0.42, g2: 0.20, decay: 12 },
+          { start: 0.10, dur: 0.09, f1: 980, f2: 740, g1: 0.42, g2: 0.20, decay: 12 },
+          { start: 0.20, dur: 0.09, f1: 740, f2: 980, g1: 0.42, g2: 0.20, decay: 12 },
+          { start: 0.30, dur: 0.11, f1: 980, f2: 1175, g1: 0.45, g2: 0.20, decay: 10 },
+          { start: 0.65, dur: 0.09, f1: 740, f2: 980, g1: 0.42, g2: 0.20, decay: 12 },
+          { start: 0.75, dur: 0.09, f1: 980, f2: 740, g1: 0.42, g2: 0.20, decay: 12 },
+          { start: 0.85, dur: 0.09, f1: 740, f2: 980, g1: 0.42, g2: 0.20, decay: 12 },
+          { start: 0.95, dur: 0.11, f1: 980, f2: 1175, g1: 0.45, g2: 0.20, decay: 10 },
+          { start: 1.32, dur: 0.16, f1: 420, f2: 180, g1: 0.50, g2: 0.15, decay: 16 }
+        ]
+      },
+      {
+        id: 'tone_grandline',
+        title: '🏴‍☠️ Grand-Line Fanfare',
+        desc: 'Aufsteigende Abenteuer-Melodie für abgeschlossene Deep-Work-Sprints.',
+        price: 700,
+        duration: 2.0,
+        notes: [
+          { start: 0.00, dur: 0.22, f1: 523.25, f2: 1046.50, g1: 0.44, g2: 0.16, decay: 8 },
+          { start: 0.20, dur: 0.22, f1: 659.25, f2: 1318.51, g1: 0.44, g2: 0.16, decay: 8 },
+          { start: 0.40, dur: 0.24, f1: 783.99, f2: 1567.98, g1: 0.46, g2: 0.18, decay: 7 },
+          { start: 0.64, dur: 0.42, f1: 1046.50, f2: 1567.98, g1: 0.52, g2: 0.20, decay: 5 },
+          { start: 1.15, dur: 0.22, f1: 783.99, f2: 1567.98, g1: 0.42, g2: 0.14, decay: 8 },
+          { start: 1.38, dur: 0.52, f1: 1046.50, f2: 2093.00, g1: 0.54, g2: 0.18, decay: 4.5 }
+        ]
+      },
+      {
+        id: 'tone_binks',
+        title: '🎻 Binks-Sake Akkord',
+        desc: 'Warme, beschwingte 4-Ton-Kadenz zum entspannten Ausklingen.',
+        price: 900,
+        duration: 2.1,
+        notes: [
+          { start: 0.00, dur: 0.28, f1: 587.33, f2: 880.00, g1: 0.42, g2: 0.18, decay: 7 },
+          { start: 0.28, dur: 0.22, f1: 739.99, f2: 1108.73, g1: 0.42, g2: 0.18, decay: 8 },
+          { start: 0.50, dur: 0.28, f1: 880.00, f2: 1318.51, g1: 0.44, g2: 0.18, decay: 7 },
+          { start: 0.82, dur: 0.42, f1: 739.99, f2: 1108.73, g1: 0.42, g2: 0.16, decay: 5.5 },
+          { start: 1.28, dur: 0.68, f1: 587.33, f2: 1174.66, g1: 0.48, g2: 0.20, decay: 4 }
+        ]
+      },
+      {
+        id: 'tone_haki',
+        title: '⚡ Königshaki-Impuls',
+        desc: 'Markanter High-Energy-Sweep + kristallklarer Fokus-Ping.',
+        price: 1200,
+        duration: 1.9,
+        notes: [
+          { start: 0.00, dur: 0.36, f1: 220.00, f2: 880.00, g1: 0.48, g2: 0.22, decay: 6, sweep: true },
+          { start: 0.34, dur: 0.45, f1: 1318.51, f2: 1975.53, g1: 0.50, g2: 0.20, decay: 5 },
+          { start: 0.90, dur: 0.36, f1: 220.00, f2: 880.00, g1: 0.48, g2: 0.22, decay: 6, sweep: true },
+          { start: 1.24, dur: 0.56, f1: 1567.98, f2: 2349.32, g1: 0.52, g2: 0.20, decay: 4.5 }
+        ]
+      }
+    ];
+
+    function getRingtoneDef(toneId) {
+      return RINGTONES.find(t => t.id === toneId) || RINGTONES[0];
+    }
+
     let audioCtx = null;
     let audioUnlocked = false;
-    let alarmAudioEl = null;
+    const alarmAudioCache = new Map();
 
-    function buildAlarmWavUrl() {
+    function buildAlarmWavUrl(toneId = 'tone_marine') {
+      const def = getRingtoneDef(toneId);
       const sampleRate = 22050;
-      const durationSec = 2.1;
+      const durationSec = def.duration || 2.1;
       const numSamples = Math.floor(sampleRate * durationSec);
       const buffer = new ArrayBuffer(44 + numSamples * 2);
       const view = new DataView(buffer);
@@ -3498,22 +3631,21 @@
       writeStr(36, 'data');
       view.setUint32(40, numSamples * 2, true);
 
-      const chimes = [0, 0.72, 1.44];
       for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         let sample = 0;
-        for (const start of chimes) {
-          const dt = t - start;
-          if (dt >= 0 && dt < 0.24) {
-            const env = Math.min(1, dt / 0.01) * Math.exp(-dt * 9);
-            sample += Math.sin(2 * Math.PI * 880 * dt) * 0.45 * env;
-            sample += Math.sin(2 * Math.PI * 1318.51 * dt) * 0.18 * env;
-          }
-          const dt2 = t - (start + 0.16);
-          if (dt2 >= 0 && dt2 < 0.34) {
-            const env2 = Math.min(1, dt2 / 0.01) * Math.exp(-dt2 * 7);
-            sample += Math.sin(2 * Math.PI * 1046.5 * dt2) * 0.48 * env2;
-            sample += Math.sin(2 * Math.PI * 1567.98 * dt2) * 0.16 * env2;
+        for (const n of def.notes) {
+          const dt = t - n.start;
+          if (dt >= 0 && dt < n.dur) {
+            const env = Math.min(1, dt / 0.01) * Math.exp(-dt * (n.decay || 8));
+            if (n.sweep) {
+              const prog = dt / n.dur;
+              const freq = n.f1 + (n.f2 - n.f1) * prog;
+              sample += Math.sin(2 * Math.PI * freq * dt) * (n.g1 || 0.45) * env;
+            } else {
+              sample += Math.sin(2 * Math.PI * n.f1 * dt) * (n.g1 || 0.45) * env;
+              if (n.f2) sample += Math.sin(2 * Math.PI * n.f2 * dt) * (n.g2 || 0.18) * env;
+            }
           }
         }
         const clamped = Math.max(-1, Math.min(1, sample));
@@ -3522,15 +3654,17 @@
       return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
     }
 
-    function ensureAlarmAudioEl() {
-      if (!alarmAudioEl) {
+    function ensureAlarmAudioEl(toneId = null) {
+      const id = toneId || (state.rpg && state.rpg.selectedRingtone) || 'tone_marine';
+      if (!alarmAudioCache.has(id)) {
         try {
-          alarmAudioEl = new Audio(buildAlarmWavUrl());
-          alarmAudioEl.preload = 'auto';
-          alarmAudioEl.playsInline = true;
+          const el = new Audio(buildAlarmWavUrl(id));
+          el.preload = 'auto';
+          el.playsInline = true;
+          alarmAudioCache.set(id, el);
         } catch (_) {}
       }
-      return alarmAudioEl;
+      return alarmAudioCache.get(id) || null;
     }
 
     function getAudioContext() {
@@ -3589,7 +3723,30 @@
       osc.stop(now + duration + 0.015);
     }
 
-    function renderSound(ctx, kind) {
+    function renderRingtoneWebAudio(ctx, toneId) {
+      const def = getRingtoneDef(toneId);
+      for (const n of def.notes) {
+        playTone(ctx, {
+          freq: n.f1,
+          endFreq: n.sweep ? n.f2 : null,
+          type: 'sine',
+          start: n.start,
+          duration: n.dur,
+          gain: (n.g1 || 0.45) * 0.45
+        });
+        if (!n.sweep && n.f2) {
+          playTone(ctx, {
+            freq: n.f2,
+            type: 'triangle',
+            start: n.start,
+            duration: n.dur * 0.85,
+            gain: (n.g2 || 0.18) * 0.45
+          });
+        }
+      }
+    }
+
+    function renderSound(ctx, kind, overrideToneId = null) {
       if (kind === 'subtask') {
         playTone(ctx, { freq: 587.33, endFreq: 783.99, type: 'sine', duration: 0.065, gain: 0.06 });
       } else if (kind === 'done') {
@@ -3602,13 +3759,37 @@
         playTone(ctx, { freq: 440, type: 'sine', start: 0, duration: 0.18, gain: 0.08 });
         playTone(ctx, { freq: 392, type: 'sine', start: 0.17, duration: 0.24, gain: 0.07 });
       } else if (kind === 'alarm') {
-        [0, 0.72, 1.44].forEach(offset => {
-          playTone(ctx, { freq: 880, type: 'sine', start: offset, duration: 0.22, gain: 0.22 });
-          playTone(ctx, { freq: 1318.51, type: 'triangle', start: offset, duration: 0.18, gain: 0.09 });
-          playTone(ctx, { freq: 1046.5, type: 'sine', start: offset + 0.16, duration: 0.28, gain: 0.22 });
-          playTone(ctx, { freq: 1567.98, type: 'triangle', start: offset + 0.16, duration: 0.24, gain: 0.08 });
-        });
+        const toneId = overrideToneId || (state.rpg && state.rpg.selectedRingtone) || 'tone_marine';
+        renderRingtoneWebAudio(ctx, toneId);
       }
+    }
+
+    function playRingtonePreview(toneId) {
+      const id = toneId || (state.rpg && state.rpg.selectedRingtone) || 'tone_marine';
+      // Vorschau spielt auch dann ab, wenn UI-Sounds stummgeschaltet sind (als expliziter Hörtest)
+      const el = ensureAlarmAudioEl(id);
+      if (el) {
+        try {
+          el.currentTime = 0;
+          const p = el.play();
+          if (p && typeof p.then === 'function') {
+            p.catch(() => {
+              const ctx = getAudioContext();
+              if (ctx) ctx.resume().then(() => renderRingtoneWebAudio(ctx, id)).catch(() => {});
+            });
+          }
+          return;
+        } catch (_) {}
+      }
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(() => renderRingtoneWebAudio(ctx, id)).catch(() => {});
+        } else {
+          renderRingtoneWebAudio(ctx, id);
+        }
+      } catch (_) {}
     }
 
     function playSound(kind) {
@@ -3617,8 +3798,9 @@
         if (navigator.vibrate) {
           try { navigator.vibrate([220, 110, 220, 110, 380]); } catch (_) {}
         }
+        const toneId = (state.rpg && state.rpg.selectedRingtone) || 'tone_marine';
         // HTML5 Audio WAV-Fallback: funktioniert auf iOS Safari & Home-Screen-PWAs auch im Stummmodus
-        const el = ensureAlarmAudioEl();
+        const el = ensureAlarmAudioEl(toneId);
         if (el) {
           try {
             el.currentTime = 0;
@@ -3626,7 +3808,7 @@
             if (p && typeof p.then === 'function') {
               p.catch(() => {
                 const ctx = getAudioContext();
-                if (ctx) ctx.resume().then(() => renderSound(ctx, 'alarm')).catch(() => {});
+                if (ctx) ctx.resume().then(() => renderSound(ctx, 'alarm', toneId)).catch(() => {});
               });
             }
             return;
@@ -4498,26 +4680,64 @@
         card.append(hit);
       }
 
-      // Interaktive Subtasks auf der Karte
+      // Interaktive Subtasks auf der Karte (ab 4 Unteraufgaben standardmäßig einklappbar)
       if (task.subtasks && task.subtasks.length > 0) {
-        const stList = document.createElement('div');
-        stList.className = 'card-subtasks';
-        for (const st of task.subtasks) {
-          const row = document.createElement('div');
-          row.className = `subtask-row${st.completed ? ' done' : ''}`;
-          const cb = document.createElement('button');
-          cb.type = 'button';
-          cb.className = `sub-check${st.completed ? ' checked' : ''}`;
-          cb.innerHTML = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
-          cb.addEventListener('click', e => { e.stopPropagation(); toggleSubtaskOnTask(task.id, st.id); });
-          const txt = document.createElement('span');
-          txt.textContent = st.title;
-          txt.style.cursor = 'pointer';
-          txt.addEventListener('click', e => { e.stopPropagation(); toggleSubtaskOnTask(task.id, st.id); });
-          row.append(cb, txt);
-          stList.append(row);
+        const totalSt = task.subtasks.length;
+        const doneSt = task.subtasks.filter(s => s.completed).length;
+        const autoCollapse = totalSt > 3;
+        const hasOverride = Object.prototype.hasOwnProperty.call(state.subtaskExpandOverrides, task.id);
+        const isExpanded = subtaskHit
+          ? true
+          : (hasOverride ? Boolean(state.subtaskExpandOverrides[task.id]) : !autoCollapse);
+
+        const stWrap = document.createElement('div');
+        stWrap.className = 'card-subtasks-wrap';
+
+        if (totalSt > 2) {
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = `subtasks-toggle-btn${isExpanded ? ' expanded' : ''}`;
+          toggleBtn.setAttribute('aria-expanded', String(isExpanded));
+          toggleBtn.innerHTML = `
+            <span style="display:inline-flex; align-items:center; gap:5px;">
+              <span class="subtasks-toggle-chevron">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 6 15 12 9 18"/></svg>
+              </span>
+              <span>Unteraufgaben (${doneSt}/${totalSt})</span>
+            </span>
+            <span style="color:var(--q2-accent); font-weight:600;">${isExpanded ? 'Einklappen' : 'Anzeigen'}</span>
+          `;
+          toggleBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            state.subtaskExpandOverrides[task.id] = !isExpanded;
+            playSound('move');
+            render();
+          });
+          stWrap.append(toggleBtn);
         }
-        card.append(stList);
+
+        if (isExpanded) {
+          const stList = document.createElement('div');
+          stList.className = `card-subtasks${totalSt <= 2 ? ' no-header' : ''}`;
+          for (const st of task.subtasks) {
+            const row = document.createElement('div');
+            row.className = `subtask-row${st.completed ? ' done' : ''}`;
+            const cb = document.createElement('button');
+            cb.type = 'button';
+            cb.className = `sub-check${st.completed ? ' checked' : ''}`;
+            cb.innerHTML = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+            cb.addEventListener('click', e => { e.stopPropagation(); toggleSubtaskOnTask(task.id, st.id); });
+            const txt = document.createElement('span');
+            txt.textContent = st.title;
+            txt.style.cursor = 'pointer';
+            txt.addEventListener('click', e => { e.stopPropagation(); toggleSubtaskOnTask(task.id, st.id); });
+            row.append(cb, txt);
+            stList.append(row);
+          }
+          stWrap.append(stList);
+        }
+
+        card.append(stWrap);
       }
 
       // Fortschrittsbalken (mit Subtasks) oder direkter Regler (ohne Subtasks)
@@ -4904,6 +5124,18 @@
         const activeRecs = state.recurringTemplates.filter(r => r.enabled).length;
         recCountEl.textContent = String(activeRecs);
         recCountEl.classList.toggle('hidden', activeRecs === 0);
+      }
+
+      // Globaler Unteraufgaben-Toggle (nur sichtbar wenn Karten mit >= 3 Subtasks existieren)
+      const multiSubTasks = state.tasks.filter(t => Array.isArray(t.subtasks) && t.subtasks.length > 2);
+      const allSubBtn = document.getElementById('btn-toggle-all-subtasks');
+      if (allSubBtn) {
+        allSubBtn.classList.toggle('hidden', multiSubTasks.length === 0 || state.view === 'dashboard');
+        const anyExpanded = multiSubTasks.some(t => {
+          const hasOv = Object.prototype.hasOwnProperty.call(state.subtaskExpandOverrides, t.id);
+          return hasOv ? Boolean(state.subtaskExpandOverrides[t.id]) : t.subtasks.length <= 3;
+        });
+        allSubBtn.querySelector('span').textContent = anyExpanded ? '▴ Subtasks einklappen' : '▾ Subtasks ausklappen';
       }
 
       // Matrix-Toggle „Erledigte ausblenden“
@@ -5666,6 +5898,21 @@
         state.smartView = state.smartView === s ? null : s;
         render();
       });
+    });
+
+    document.getElementById('btn-toggle-all-subtasks').addEventListener('click', () => {
+      const multiSubTasks = state.tasks.filter(t => Array.isArray(t.subtasks) && t.subtasks.length > 2);
+      if (multiSubTasks.length === 0) return;
+      const anyExpanded = multiSubTasks.some(t => {
+        const hasOv = Object.prototype.hasOwnProperty.call(state.subtaskExpandOverrides, t.id);
+        return hasOv ? Boolean(state.subtaskExpandOverrides[t.id]) : t.subtasks.length <= 3;
+      });
+      const targetExpanded = !anyExpanded;
+      for (const t of multiSubTasks) {
+        state.subtaskExpandOverrides[t.id] = targetExpanded;
+      }
+      playSound('move');
+      render();
     });
 
     document.getElementById('btn-toggle-done-matrix').addEventListener('click', () => {
@@ -6600,10 +6847,15 @@
           calendarEvents: [],
           spawnedUniDates: {},
           purchaseHistory: [],
+          unlockedRingtones: ['tone_marine'],
+          selectedRingtone: 'tone_marine',
           weekStats: { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 }
         };
       }
       if (!Array.isArray(state.rpg.purchaseHistory)) state.rpg.purchaseHistory = [];
+      if (!Array.isArray(state.rpg.unlockedRingtones)) state.rpg.unlockedRingtones = ['tone_marine'];
+      if (!state.rpg.unlockedRingtones.includes('tone_marine')) state.rpg.unlockedRingtones.unshift('tone_marine');
+      if (!state.rpg.selectedRingtone) state.rpg.selectedRingtone = 'tone_marine';
       if (!state.rpg.spawnedUniDates) state.rpg.spawnedUniDates = {};
       if (!Array.isArray(state.rpg.calendarEvents)) state.rpg.calendarEvents = [];
       if (!state.rpg.weekStats) state.rpg.weekStats = { tasksDone: 0, q1q2Done: 0, berryEarned: 0, focusMinutes: 0 };
@@ -6834,6 +7086,38 @@
       renderItems('rl-shop-grid', 'rl');
       renderItems('powerup-shop-grid', 'pw');
 
+      const rtGrid = document.getElementById('ringtone-shop-grid');
+      if (rtGrid) {
+        rtGrid.innerHTML = '';
+        for (const rt of RINGTONES) {
+          const unlocked = r.unlockedRingtones.includes(rt.id);
+          const selected = r.selectedRingtone === rt.id;
+          const el = document.createElement('div');
+          el.className = 'shop-card';
+          if (selected) {
+            el.style.borderColor = 'var(--q2-accent)';
+            el.style.background = 'var(--q2-tint)';
+          }
+          el.innerHTML = `
+            <div>
+              <div class="shop-card-title">${esc(rt.title)}</div>
+              <div class="shop-card-desc">${esc(rt.desc)}</div>
+            </div>
+            <div class="shop-card-foot" style="flex-wrap:wrap;">
+              <button type="button" class="micro-action rt-preview-btn" title="Klingelton vorhören">▶ Vorschau</button>
+              <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+                ${!unlocked ? `<span class="tabular" style="font-size:12px; font-weight:700; color:var(--q3-accent);">${rt.price.toLocaleString('de-DE')} ฿</span>` : ''}
+                <button type="button" class="${selected ? 'btn-primary' : 'btn-ghost'} rt-action-btn" style="height:26px; font-size:11px;">
+                  ${selected ? '✓ Aktiv' : (unlocked ? 'Auswählen' : 'Freischalten')}
+                </button>
+              </div>
+            </div>`;
+          el.querySelector('.rt-preview-btn').addEventListener('click', () => playRingtonePreview(rt.id));
+          el.querySelector('.rt-action-btn').addEventListener('click', () => buyOrSelectRingtone(rt));
+          rtGrid.append(el);
+        }
+      }
+
       const pList = document.getElementById('shop-purchases-list');
       const pCount = document.getElementById('shop-purchases-count');
       const history = Array.isArray(r.purchaseHistory) ? r.purchaseHistory : [];
@@ -6869,6 +7153,43 @@
       }
     }
 
+    function buyOrSelectRingtone(rt) {
+      ensureRpgState();
+      const r = state.rpg;
+      const unlocked = r.unlockedRingtones.includes(rt.id);
+      if (unlocked) {
+        r.selectedRingtone = rt.id;
+        playRingtonePreview(rt.id);
+        persistState();
+        updatePomoUI();
+        renderShopModal();
+        showToast(`🔔 Klingelton aktiv: ${rt.title}`, 'success');
+        return;
+      }
+      if ((r.berry - rt.price) < -1500) {
+        showToast('Marine-Vorschuss-Limit (-1.500 ฿) erreicht!', 'warn');
+        return;
+      }
+      r.berry -= rt.price;
+      r.unlockedRingtones.push(rt.id);
+      r.selectedRingtone = rt.id;
+      r.purchaseHistory.unshift({
+        id: uid('buy'),
+        itemId: rt.id,
+        title: `Klingelton: ${rt.title}`,
+        price: rt.price,
+        landgangFree: false,
+        boughtAt: Date.now()
+      });
+      if (r.purchaseHistory.length > 50) r.purchaseHistory = r.purchaseHistory.slice(0, 50);
+      playRingtonePreview(rt.id);
+      persistState();
+      render();
+      updatePomoUI();
+      renderShopModal();
+      showToast(`🔔 Freigeschaltet & aktiv: ${rt.title}`, 'success');
+    }
+
     function refundShopPurchase(purchaseId) {
       ensureRpgState();
       const r = state.rpg;
@@ -6878,9 +7199,14 @@
       const refund = Number(removed.price) || 0;
       r.berry += refund;
       if (removed.itemId === 'pw_shield' && r.shields > 0) r.shields -= 1;
+      if (removed.itemId && removed.itemId.startsWith('tone_') && removed.itemId !== 'tone_marine') {
+        r.unlockedRingtones = r.unlockedRingtones.filter(id => id !== removed.itemId);
+        if (r.selectedRingtone === removed.itemId) r.selectedRingtone = 'tone_marine';
+      }
       playSound('subtask');
       persistState();
       render();
+      updatePomoUI();
       renderShopModal();
       showToast(`Storniert: ${removed.title}${refund > 0 ? ` (+${refund.toLocaleString('de-DE')} ฿)` : ''}`);
     }
@@ -7125,6 +7451,18 @@
         b.classList.toggle('active', Number(b.dataset.pomoMin) === pomo.durationMin);
       });
 
+      const rtSel = document.getElementById('pomo-ringtone-select');
+      if (rtSel) {
+        ensureRpgState();
+        const unlocked = state.rpg.unlockedRingtones || ['tone_marine'];
+        const activeTone = state.rpg.selectedRingtone || 'tone_marine';
+        rtSel.innerHTML = RINGTONES.map(rt => {
+          const isUnlocked = unlocked.includes(rt.id);
+          return `<option value="${rt.id}">${esc(rt.title)}${isUnlocked ? '' : ` (🔒 ${rt.price} ฿ im Shop)`}</option>`;
+        }).join('');
+        rtSel.value = activeTone;
+      }
+
       const pinBox = document.getElementById('pomo-pinned-box');
       const pinTitle = document.getElementById('pomo-pinned-title');
       if (pinBox && pinTitle) {
@@ -7279,13 +7617,39 @@
     });
     document.getElementById('pomo-start-btn').addEventListener('click', startPomo);
     document.getElementById('pomo-reset-btn').addEventListener('click', () => setPomoDuration(pomo.durationMin));
-    document.getElementById('pomo-test-alarm-btn').addEventListener('click', () => {
-      if (!state.soundEnabled) {
-        showToast('UI-Sounds sind aktuell stummgeschaltet (oben rechts aktivieren)', 'warn');
+    document.getElementById('pomo-ringtone-select').addEventListener('change', e => {
+      ensureRpgState();
+      const chosenId = e.target.value;
+      const rt = getRingtoneDef(chosenId);
+      if (!state.rpg.unlockedRingtones.includes(chosenId)) {
+        // Noch gesperrt: direkt abspielen zur Vorschau, Auswahl auf bisherigen Ton zurücksetzen & Shop-Hinweis geben
+        e.target.value = state.rpg.selectedRingtone || 'tone_marine';
+        playRingtonePreview(chosenId);
+        showToast(`🔒 „${rt.title}“ erst im Berry-Shop (${rt.price} ฿) freischalten`, 'warn', 'Zum Shop', () => {
+          document.getElementById('pomo-modal').classList.add('hidden');
+          renderShopModal();
+          document.getElementById('shop-modal').classList.remove('hidden');
+        });
         return;
       }
-      playSound('alarm');
-      showToast('🔔 Marine-Alarm getestet!', 'info');
+      state.rpg.selectedRingtone = chosenId;
+      playRingtonePreview(chosenId);
+      persistState();
+      showToast(`🔔 Klingelton gewählt: ${rt.title}`, 'success');
+    });
+
+    document.getElementById('pomo-ringtone-preview-btn').addEventListener('click', () => {
+      const selId = document.getElementById('pomo-ringtone-select').value;
+      const rt = getRingtoneDef(selId);
+      playRingtonePreview(selId);
+      showToast(`🔔 Vorschau: ${rt.title}`, 'info');
+    });
+
+    document.getElementById('pomo-test-alarm-btn').addEventListener('click', () => {
+      const selId = (state.rpg && state.rpg.selectedRingtone) || 'tone_marine';
+      const rt = getRingtoneDef(selId);
+      playRingtonePreview(selId);
+      showToast(`🔔 Alarm-Test: ${rt.title}`, 'info');
     });
     document.getElementById('pomo-unpin-btn').addEventListener('click', () => {
       pomo.pinnedTaskId = null;
