@@ -2966,21 +2966,24 @@
           <div style="font-size:12px; color:var(--text-secondary);">Status</div>
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
+          <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
-          <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Cloud-Sync)</button>
-          <p style="font-size:12px; color:var(--text-secondary);">Alle Aufgaben, Kategorien und gelernten Keywords werden lokal gespeichert und bei Anmeldung zusätzlich in Echtzeit über Firebase synchronisiert.</p>
+          <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
+          <p style="font-size:12px; color:var(--text-secondary);">Einmal auf jedem Gerät mit demselben Google-Konto anmelden: Aufgaben, getrackte Zeiten und RPG-Fortschritt werden automatisch zusammengeführt und synchron gehalten — ohne Überschreiben.</p>
         </div>
         <div id="acc-signed-box" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+          <button id="btn-force-sync" class="btn-primary" style="height:36px; justify-content:center;" type="button">↻ Jetzt synchronisieren</button>
           <button id="btn-google-logout" class="btn-danger" style="height:36px;" type="button">Abmelden</button>
         </div>
         <div style="padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
-          <div class="pop-section-label" style="margin-bottom:0;">Lokales Backup (Sicherheit)</div>
-          <p style="font-size:12px; color:var(--text-secondary);">Sichere deine Aufgaben, Kategorien und Routinen jederzeit als JSON-Datei oder spiele ein Backup wieder ein.</p>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btn-export-backup" class="btn-ghost" style="flex:1; font-size:12px;" type="button">Backup speichern</button>
+          <div class="pop-section-label" style="margin-bottom:0;">Automatische Sicherungspunkte</div>
+          <p style="font-size:12px; color:var(--text-secondary);">Die App legt automatisch Sicherungspunkte an, bevor größere Änderungen synchronisiert werden.</p>
+          <div id="auto-snapshots-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <button id="btn-export-backup" class="btn-ghost" style="flex:1; font-size:12px;" type="button">JSON exportieren</button>
             <label class="btn-ghost" style="flex:1; font-size:12px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;">
-              <span>Backup laden</span>
+              <span>JSON importieren</span>
               <input id="input-import-backup" type="file" accept=".json,application/json" class="hidden" />
             </label>
           </div>
@@ -3211,7 +3214,7 @@
       onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, setDoc, onSnapshot
+      getFirestore, doc, getDoc, setDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -3425,20 +3428,114 @@
       mobileKanbanScope: 'all',
       mobileMatrixScope: 'all',
       pendingNfcTrigger: null,
-      subtaskExpandOverrides: {} // { taskId: true | false }
+      subtaskExpandOverrides: {}, // { taskId: true | false }
+      deletedIds: {}, // { itemId: deletedTimestamp }
+      localUpdatedAt: 0
     };
 
-    // Firebase Runtime
+    // Firebase Runtime & Auto-Sync Guard
+    const AUTO_SNAPSHOTS_KEY = 'fokus_auto_snapshots_v1';
     let auth = null;
     let db = null;
     let currentUser = null;
     let unsubscribeCloud = null;
     let unsubscribeCalendar = null;
     let isApplyingRemote = false;
+    let hasCompletedInitialCloudSync = false;
+    let hasUnsyncedChanges = false;
+    let lastCloudSyncAt = 0;
 
     /* =========================================================================
-       PERSISTENZ (LOCALSTORAGE + OPTIONAL FIREBASE)
+       PERSISTENZ, SMART-MERGE & AUTOMATISCHE SICHERUNG (LOCALSTORAGE + FIREBASE)
        ========================================================================= */
+    function pruneDeletedIds(map) {
+      const clean = {};
+      const cutoff = Date.now() - 30 * 86400000;
+      if (!map || typeof map !== 'object') return clean;
+      for (const [id, ts] of Object.entries(map)) {
+        if (typeof ts === 'number' && ts > cutoff) clean[id] = ts;
+      }
+      return clean;
+    }
+
+    function recordDeletedId(id) {
+      if (!id) return;
+      state.deletedIds = pruneDeletedIds(state.deletedIds);
+      state.deletedIds[id] = Date.now();
+    }
+
+    function saveAutoSnapshot(reason = 'Auto') {
+      try {
+        const raw = localStorage.getItem(AUTO_SNAPSHOTS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        const now = Date.now();
+        // Maximal alle 10 Minuten automatisch einen neuen Punkt anlegen, außer vor Cloud-Merge
+        if (reason === 'Auto' && list.length > 0 && (now - (list[0].createdAt || 0)) < 10 * 60 * 1000) {
+          return;
+        }
+        const entry = {
+          id: `snap_${now}`,
+          reason,
+          createdAt: now,
+          taskCount: state.tasks.length,
+          logCount: state.timeLogs.length,
+          data: {
+            tasks: structuredClone(state.tasks),
+            categories: structuredClone(state.categories),
+            recurringTemplates: structuredClone(state.recurringTemplates),
+            timeLogs: structuredClone(state.timeLogs.slice(0, 500)),
+            rpg: structuredClone(state.rpg),
+            deletedIds: pruneDeletedIds(state.deletedIds)
+          }
+        };
+        list.unshift(entry);
+        localStorage.setItem(AUTO_SNAPSHOTS_KEY, JSON.stringify(list.slice(0, 5)));
+      } catch (_) {}
+    }
+
+    function renderAutoSnapshotsList() {
+      const box = document.getElementById('auto-snapshots-list');
+      if (!box) return;
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(AUTO_SNAPSHOTS_KEY) || '[]');
+      } catch (_) {}
+      if (!Array.isArray(list) || list.length === 0) {
+        box.innerHTML = `<div style="font-size:11px; color:var(--text-tertiary);">Noch keine automatischen Sicherungspunkte vorhanden.</div>`;
+        return;
+      }
+      box.innerHTML = '';
+      for (const snap of list) {
+        const dt = new Date(snap.createdAt || Date.now());
+        const label = dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
+          + ' · ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:8px; border:1px solid var(--border); background:var(--bg-app); font-size:11px;';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:600; color:var(--text-primary);">${esc(label)} (${esc(snap.reason || 'Auto')})</div>
+            <div style="color:var(--text-secondary);">${snap.taskCount || 0} Aufgaben · ${snap.logCount || 0} Zeit-Sessions</div>
+          </div>
+          <button type="button" class="micro-action">Wiederherstellen</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          if (!snap.data) return;
+          saveAutoSnapshot('Vor Wiederherstellung');
+          if (Array.isArray(snap.data.tasks)) state.tasks = structuredClone(snap.data.tasks);
+          if (Array.isArray(snap.data.categories) && snap.data.categories.length) state.categories = structuredClone(snap.data.categories);
+          if (Array.isArray(snap.data.recurringTemplates)) state.recurringTemplates = structuredClone(snap.data.recurringTemplates);
+          if (Array.isArray(snap.data.timeLogs)) state.timeLogs = structuredClone(snap.data.timeLogs);
+          if (snap.data.rpg) state.rpg = structuredClone(snap.data.rpg);
+          state.deletedIds = pruneDeletedIds(snap.data.deletedIds);
+          persistState(true);
+          render();
+          renderAutoSnapshotsList();
+          showToast(`Sicherung vom ${label} wiederhergestellt`, 'success');
+        });
+        box.append(row);
+      }
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -3458,6 +3555,9 @@
           state.view = (parsed.view === 'matrix' || parsed.view === 'dashboard') ? parsed.view : 'kanban';
           state.sortBy = parsed.sortBy || 'manual';
           state.hideDoneInMatrix = Boolean(parsed.hideDoneInMatrix);
+          state.deletedIds = pruneDeletedIds(parsed.deletedIds);
+          state.localUpdatedAt = typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0;
+          hasUnsyncedChanges = Boolean(parsed.hasUnsyncedChanges);
           return;
         }
       } catch (_) {}
@@ -3466,31 +3566,197 @@
       state.categories = structuredClone(DEFAULT_CATEGORIES);
       state.notifications = [];
       state.theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      state.deletedIds = {};
+      state.localUpdatedAt = 0;
     }
 
-    function persistState(syncCloud = true) {
-      const payload = {
+    function buildStatePayload(ts = Date.now()) {
+      state.deletedIds = pruneDeletedIds(state.deletedIds);
+      return {
         tasks: state.tasks,
         categories: state.categories,
         recurringTemplates: state.recurringTemplates,
         timeLogs: state.timeLogs.slice(0, 500),
         notifications: state.notifications.slice(0, 40),
         alertedMap: state.alertedMap,
+        deletedIds: state.deletedIds,
         theme: state.theme,
         soundEnabled: state.soundEnabled,
         view: state.view,
         sortBy: state.sortBy,
         hideDoneInMatrix: state.hideDoneInMatrix,
         rpg: state.rpg,
-        updatedAt: Date.now()
+        updatedAt: ts,
+        hasUnsyncedChanges
       };
+    }
+
+    function persistState(syncCloud = true) {
+      const now = Date.now();
+      if (!isApplyingRemote) {
+        state.localUpdatedAt = now;
+        if (syncCloud) hasUnsyncedChanges = true;
+      }
+      const payload = buildStatePayload(state.localUpdatedAt || now);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (_) {}
 
-      if (syncCloud && !isApplyingRemote && currentUser && db) {
+      saveAutoSnapshot('Auto');
+
+      // WICHTIG: Niemals vor dem ersten Cloud-Abgleich ungemergte Daten in die Cloud schreiben!
+      if (syncCloud && !isApplyingRemote && currentUser && db && hasCompletedInitialCloudSync) {
         saveToCloud(payload);
       }
+    }
+
+    function mergeByIdAndTimestamp(localArr, remoteArr, deletedMap, getTs) {
+      const map = new Map();
+      for (const item of (Array.isArray(remoteArr) ? remoteArr : [])) {
+        if (!item || !item.id) continue;
+        const ts = Number(getTs(item)) || 0;
+        if (deletedMap[item.id] && deletedMap[item.id] >= ts) continue;
+        map.set(item.id, item);
+      }
+      for (const item of (Array.isArray(localArr) ? localArr : [])) {
+        if (!item || !item.id) continue;
+        const ts = Number(getTs(item)) || 0;
+        if (deletedMap[item.id] && deletedMap[item.id] >= ts) continue;
+        const existing = map.get(item.id);
+        if (!existing) {
+          map.set(item.id, item);
+        } else {
+          const remoteTs = Number(getTs(existing)) || 0;
+          if (ts >= remoteTs) map.set(item.id, item);
+        }
+      }
+      return [...map.values()];
+    }
+
+    function mergeCloudAndLocalState(data) {
+      const remoteUpdatedAt = typeof data.updatedAt === 'number' ? data.updatedAt : 0;
+      const localIsNewer = (state.localUpdatedAt || 0) > remoteUpdatedAt;
+
+      // 1. Lösch-Verzeichnis zusammenführen
+      const mergedDeleted = pruneDeletedIds({
+        ...(data.deletedIds || {}),
+        ...(state.deletedIds || {})
+      });
+      state.deletedIds = mergedDeleted;
+
+      // 2. Aufgaben, Zeit-Logs, Kategorien & Routinen verlustfrei nach ID & Zeitstempel mergen
+      const isInitialDemoOnly = state.tasks.length > 0 && state.tasks.every(t => String(t.id).startsWith('task_demo_')) && Array.isArray(data.tasks) && data.tasks.length > 0;
+      const localTasksForMerge = isInitialDemoOnly ? [] : state.tasks;
+
+      state.tasks = mergeByIdAndTimestamp(localTasksForMerge, data.tasks, mergedDeleted, t => t.updatedAt || 0);
+      normalizeOrder();
+
+      state.timeLogs = mergeByIdAndTimestamp(state.timeLogs, data.timeLogs, mergedDeleted, l => l.endedAt || 0)
+        .sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0))
+        .slice(0, 500);
+
+      if (Array.isArray(data.categories) && data.categories.length > 0) {
+        const catMap = new Map();
+        for (const c of data.categories) {
+          if (c && c.id && !mergedDeleted[c.id]) catMap.set(c.id, structuredClone(c));
+        }
+        for (const c of state.categories) {
+          if (!c || !c.id || mergedDeleted[c.id]) continue;
+          if (!catMap.has(c.id)) {
+            catMap.set(c.id, structuredClone(c));
+          } else if (localIsNewer) {
+            const existing = catMap.get(c.id);
+            const kwSet = new Set([...(existing.keywords || []), ...(c.keywords || [])]);
+            catMap.set(c.id, { ...c, keywords: [...kwSet] });
+          }
+        }
+        if (catMap.size > 0) state.categories = [...catMap.values()];
+      }
+
+      if (Array.isArray(data.recurringTemplates)) {
+        state.recurringTemplates = mergeByIdAndTimestamp(
+          state.recurringTemplates,
+          data.recurringTemplates,
+          mergedDeleted,
+          r => r.lastCompletedAt || r.nextSpawnAt || 0
+        );
+      }
+
+      if (Array.isArray(data.notifications)) {
+        state.notifications = mergeByIdAndTimestamp(
+          state.notifications,
+          data.notifications,
+          mergedDeleted,
+          n => n.createdAt || 0
+        ).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40);
+      }
+
+      // 3. RPG-Stand & NFC-Trigger intelligent abgleichen
+      if (data.rpg) {
+        ensureRpgState();
+        const localRpg = structuredClone(state.rpg);
+        const remoteRpg = structuredClone(data.rpg);
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        // Kaufhistorie & freigeschaltete Klingeltöne zusammenführen
+        const mergedPurchases = mergeByIdAndTimestamp(
+          localRpg.purchaseHistory,
+          remoteRpg.purchaseHistory,
+          mergedDeleted,
+          p => p.boughtAt || 0
+        ).sort((a, b) => (b.boughtAt || 0) - (a.boughtAt || 0)).slice(0, 50);
+
+        const mergedRingtones = [...new Set([
+          'tone_marine',
+          ...(Array.isArray(remoteRpg.unlockedRingtones) ? remoteRpg.unlockedRingtones : []),
+          ...(Array.isArray(localRpg.unlockedRingtones) ? localRpg.unlockedRingtones : [])
+        ])];
+
+        const baseRpg = localIsNewer ? localRpg : remoteRpg;
+        state.rpg = {
+          ...baseRpg,
+          xp: Math.max(localRpg.xp || 0, remoteRpg.xp || 0),
+          admiralUnlocked: Boolean(localRpg.admiralUnlocked || remoteRpg.admiralUnlocked),
+          wakeupDate: (localRpg.wakeupDate === todayStr || remoteRpg.wakeupDate === todayStr)
+            ? todayStr
+            : (baseRpg.wakeupDate || ''),
+          boardClearDate: (localRpg.boardClearDate === todayStr || remoteRpg.boardClearDate === todayStr)
+            ? todayStr
+            : (baseRpg.boardClearDate || ''),
+          purchaseHistory: mergedPurchases,
+          unlockedRingtones: mergedRingtones,
+          spawnedUniDates: { ...(remoteRpg.spawnedUniDates || {}), ...(localRpg.spawnedUniDates || {}) }
+        };
+
+        // Falls auf diesem Gerät gerade ein NFC-Trigger ausgelöst wurde, dessen Belohnung auf den Cloud-Stand anrechnen
+        if (state.pendingNfcTrigger && state.pendingNfcTrigger.wakeupDate === todayStr) {
+          state.rpg.wakeupDate = todayStr;
+          if (remoteRpg.wakeupDate !== todayStr) {
+            const deltaBerry = Math.max(0, (localRpg.berry || 0) - (remoteRpg.berry || 0));
+            const deltaXp = Math.max(0, (localRpg.xp || 0) - (remoteRpg.xp || 0));
+            const deltaBoss = Math.max(0, (remoteRpg.bossHp ?? 2500) - (localRpg.bossHp ?? 2500));
+            const deltaRaid = Math.max(0, (remoteRpg.raidHp ?? 0) - (localRpg.raidHp ?? 0));
+            state.rpg.berry = (remoteRpg.berry || 0) + (deltaBerry > 0 ? deltaBerry : 100);
+            state.rpg.xp = Math.max(state.rpg.xp, (remoteRpg.xp || 0) + (deltaXp > 0 ? deltaXp : 60));
+            state.rpg.bossHp = Math.max(0, (remoteRpg.bossHp ?? 2500) - (deltaBoss > 0 ? deltaBoss : 100));
+            if (state.rpg.raidActive && deltaRaid > 0) {
+              state.rpg.raidHp = Math.max(0, (remoteRpg.raidHp ?? 0) - deltaRaid);
+            }
+          }
+        }
+        ensureRpgState();
+      }
+
+      if (state.pendingNfcTrigger && state.pendingNfcTrigger.theme) {
+        state.theme = state.pendingNfcTrigger.theme;
+      } else if (!localIsNewer && data.theme) {
+        state.theme = data.theme;
+      }
+      if (state.pendingNfcTrigger && state.pendingNfcTrigger.view) {
+        state.view = state.pendingNfcTrigger.view;
+      }
+      state.pendingNfcTrigger = null;
+      state.localUpdatedAt = Math.max(state.localUpdatedAt || 0, remoteUpdatedAt);
     }
 
     async function saveToCloud(payload) {
@@ -3506,14 +3772,22 @@
           recurringTemplates: payload.recurringTemplates,
           timeLogs: payload.timeLogs,
           notifications: payload.notifications,
+          deletedIds: payload.deletedIds || {},
           theme: payload.theme,
           rpg: payload.rpg,
           updatedAt: payload.updatedAt
         }, { merge: true });
+        hasUnsyncedChanges = false;
+        lastCloudSyncAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildStatePayload(state.localUpdatedAt)));
+        } catch (_) {}
         if (dot) dot.className = 'sync-dot synced';
         if (mDot) mDot.className = 'sync-dot synced';
+        updateLastSyncLabel();
       } catch (err) {
         console.warn('Cloud-Sync Fehler:', err);
+        hasUnsyncedChanges = true;
         if (dot) dot.className = 'sync-dot';
         if (mDot) mDot.className = 'sync-dot';
       }
@@ -5751,6 +6025,7 @@
 
     document.getElementById('tf-delete-btn').addEventListener('click', () => {
       const id = document.getElementById('tf-id').value;
+      recordDeletedId(id);
       state.tasks = state.tasks.filter(t => t.id !== id);
       state.notifications = state.notifications.filter(n => n.taskId !== id);
       closeTaskModal();
@@ -6004,9 +6279,28 @@
     /* =========================================================================
        FIREBASE CLOUD-SYNC (OPTIONAL, NICHT-BLOCKIEREND)
        ========================================================================= */
-    document.getElementById('btn-account').addEventListener('click', () => {
+    function updateLastSyncLabel() {
+      const el = document.getElementById('acc-last-sync-text');
+      if (!el) return;
+      if (!currentUser) {
+        el.textContent = 'Automatische lokale Sicherung aktiv';
+        return;
+      }
+      if (lastCloudSyncAt > 0) {
+        const t = new Date(lastCloudSyncAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        el.textContent = `Zuletzt synchronisiert: ${t} Uhr`;
+      } else {
+        el.textContent = 'Verbinde mit Cloud...';
+      }
+    }
+
+    function openAccountModal() {
+      updateAccountModalUI(currentUser);
+      renderAutoSnapshotsList();
       document.getElementById('account-modal').classList.remove('hidden');
-    });
+    }
+
+    document.getElementById('btn-account').addEventListener('click', openAccountModal);
     document.getElementById('account-modal-close').addEventListener('click', () => {
       document.getElementById('account-modal').classList.add('hidden');
     });
@@ -6024,7 +6318,7 @@
         dot.className = 'sync-dot synced';
         if (mDot) mDot.className = 'sync-dot synced';
         lbl.textContent = user.displayName ? user.displayName.split(' ')[0] : 'Sync';
-        stTxt.textContent = 'Cloud-Sync aktiv';
+        stTxt.textContent = 'Auto-Cloud-Sync aktiv';
         emTxt.textContent = user.email || user.displayName || '';
         guestBox.classList.add('hidden');
         signedBox.classList.remove('hidden');
@@ -6037,7 +6331,42 @@
         guestBox.classList.remove('hidden');
         signedBox.classList.add('hidden');
       }
+      updateLastSyncLabel();
     }
+
+    async function syncNowFromCloud(showFeedback = false) {
+      if (!currentUser || !db) return;
+      try {
+        const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
+        const snap = await getDoc(ref);
+        const hadPending = hasUnsyncedChanges || Boolean(state.pendingNfcTrigger);
+        isApplyingRemote = true;
+        if (snap.exists()) {
+          saveAutoSnapshot('Vor Cloud-Abgleich');
+          mergeCloudAndLocalState(snap.data());
+        }
+        hasCompletedInitialCloudSync = true;
+        persistState(false);
+        render();
+        isApplyingRemote = false;
+
+        // Nach dem Zusammenführen den aktualisierten Stand sauber in die Cloud schreiben
+        if (hadPending || !snap.exists()) {
+          await saveToCloud(buildStatePayload(state.localUpdatedAt || Date.now()));
+        } else {
+          lastCloudSyncAt = Date.now();
+          updateLastSyncLabel();
+        }
+        if (showFeedback) {
+          showToast('✓ Alle Geräte erfolgreich synchronisiert', 'success');
+        }
+      } catch (err) {
+        isApplyingRemote = false;
+        if (showFeedback) showToast('Synchronisation fehlgeschlagen (offline?)', 'warn');
+      }
+    }
+
+    document.getElementById('btn-force-sync').addEventListener('click', () => syncNowFromCloud(true));
 
     async function initCloudSync() {
       try {
@@ -6047,64 +6376,31 @@
         await setPersistence(auth, browserLocalPersistence);
         await auth.authStateReady();
 
-        onAuthStateChanged(auth, user => {
+        onAuthStateChanged(auth, async user => {
           currentUser = user && !user.isAnonymous ? user : null;
+          hasCompletedInitialCloudSync = false;
           updateAccountModalUI(currentUser);
 
           if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
           if (unsubscribeCalendar) { unsubscribeCalendar(); unsubscribeCalendar = null; }
           if (currentUser) {
+            // 1. Zuerst einmalig Cloud-Stand abrufen & verlustfrei mit lokalem Stand (inkl. NFC-Trigger) mergen
+            await syncNowFromCloud(false);
+
+            // 2. Danach Live-Listener für Echtzeit-Änderungen von anderen Geräten starten
             const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
             unsubscribeCloud = onSnapshot(ref, snap => {
-              if (!snap.exists()) {
-                persistState(true);
-                return;
-              }
+              if (!snap.exists()) return;
+              // Eigene lokale Schreibvorgänge nicht doppelt verarbeiten
+              if (snap.metadata && snap.metadata.hasPendingWrites) return;
               const data = snap.data();
               isApplyingRemote = true;
-              if (Array.isArray(data.tasks) && data.tasks.length > 0) state.tasks = data.tasks;
-              if (Array.isArray(data.categories) && data.categories.length > 0) state.categories = data.categories;
-              if (Array.isArray(data.notifications)) state.notifications = data.notifications;
-              if (Array.isArray(data.recurringTemplates)) state.recurringTemplates = data.recurringTemplates;
-              if (Array.isArray(data.timeLogs)) state.timeLogs = data.timeLogs;
-              if (data.rpg) {
-                const prevWakeup = state.rpg && state.rpg.wakeupDate;
-                const prevBerry = state.rpg && state.rpg.berry;
-                const prevXp = state.rpg && state.rpg.xp;
-                const prevBossHp = state.rpg && state.rpg.bossHp;
-                const prevRaidHp = state.rpg && state.rpg.raidHp;
-                const prevWeekStats = state.rpg && state.rpg.weekStats ? { ...state.rpg.weekStats } : null;
-                state.rpg = data.rpg;
-                ensureRpgState();
-                const todayStr = new Date().toISOString().slice(0, 10);
-                if (state.pendingNfcTrigger && state.pendingNfcTrigger.wakeupDate === todayStr) {
-                  state.rpg.wakeupDate = todayStr;
-                  if (prevWakeup !== todayStr) {
-                    const deltaBerry = (prevBerry || 0) - (data.rpg.berry || 0);
-                    const deltaXp = (prevXp || 0) - (data.rpg.xp || 0);
-                    const deltaBoss = (data.rpg.bossHp ?? 2500) - (prevBossHp ?? 2500);
-                    const deltaRaid = (data.rpg.raidHp ?? 0) - (prevRaidHp ?? 0);
-                    if (deltaBerry > 0) state.rpg.berry += deltaBerry;
-                    if (deltaXp > 0) state.rpg.xp += deltaXp;
-                    if (deltaBoss > 0) state.rpg.bossHp = Math.max(0, state.rpg.bossHp - deltaBoss);
-                    if (deltaRaid > 0 && state.rpg.raidActive) state.rpg.raidHp = Math.max(0, state.rpg.raidHp - deltaRaid);
-                    if (prevWeekStats) {
-                      state.rpg.weekStats.tasksDone = Math.max(state.rpg.weekStats.tasksDone || 0, prevWeekStats.tasksDone || 0);
-                      state.rpg.weekStats.q1q2Done = Math.max(state.rpg.weekStats.q1q2Done || 0, prevWeekStats.q1q2Done || 0);
-                      state.rpg.weekStats.berryEarned = Math.max(state.rpg.weekStats.berryEarned || 0, prevWeekStats.berryEarned || 0);
-                      state.rpg.weekStats.focusMinutes = Math.max(state.rpg.weekStats.focusMinutes || 0, prevWeekStats.focusMinutes || 0);
-                    }
-                  }
-                }
-              }
-              if (state.pendingNfcTrigger && state.pendingNfcTrigger.theme) {
-                state.theme = state.pendingNfcTrigger.theme;
-              }
-              if (state.pendingNfcTrigger && state.pendingNfcTrigger.view) {
-                state.view = state.pendingNfcTrigger.view;
-              }
-              persistState(true);
+              mergeCloudAndLocalState(data);
+              hasCompletedInitialCloudSync = true;
+              lastCloudSyncAt = Date.now();
+              persistState(false);
               render();
+              updateLastSyncLabel();
               isApplyingRemote = false;
             });
 
@@ -6354,9 +6650,7 @@
     });
     document.getElementById('m-tab-add').addEventListener('click', () => openTaskModal());
     // Dashboard-Tab wird über data-m-view="dashboard" gesteuert
-    document.getElementById('m-tab-account').addEventListener('click', () => {
-      document.getElementById('account-modal').classList.remove('hidden');
-    });
+    document.getElementById('m-tab-account').addEventListener('click', openAccountModal);
 
     // Quick-Move Sheet (Touch-freundliches Verschieben)
     function openQuickMoveModal(taskId) {
@@ -7587,12 +7881,24 @@
       } catch (_) {}
     }
 
-    // Bei Rückkehr aus minimiertem Tab / Sperrbildschirm sofort exakt abgleichen
+    // Bei Rückkehr aus minimiertem Tab / Sperrbildschirm sofort Timer & Cloud abgleichen
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) syncPomoRemaining();
+      if (!document.hidden) {
+        syncPomoRemaining();
+        if (currentUser && hasCompletedInitialCloudSync) syncNowFromCloud(false);
+      }
     });
-    window.addEventListener('focus', syncPomoRemaining);
-    window.addEventListener('pageshow', syncPomoRemaining);
+    window.addEventListener('focus', () => {
+      syncPomoRemaining();
+      if (currentUser && hasCompletedInitialCloudSync) syncNowFromCloud(false);
+    });
+    window.addEventListener('pageshow', () => {
+      syncPomoRemaining();
+      if (currentUser && hasCompletedInitialCloudSync) syncNowFromCloud(false);
+    });
+    window.addEventListener('online', () => {
+      if (currentUser) syncNowFromCloud(false);
+    });
 
     function pinTaskToPomo(taskId, minutes = 25, autoStart = false) {
       pomo.pinnedTaskId = taskId;
@@ -7792,6 +8098,7 @@
     document.getElementById('tl-delete-btn').addEventListener('click', () => {
       const id = document.getElementById('tl-id').value;
       if (!id) return;
+      recordDeletedId(id);
       state.timeLogs = state.timeLogs.filter(x => x.id !== id);
       closeTimeLogModal();
       persistState();
@@ -8090,6 +8397,7 @@
       });
       root.querySelectorAll('.dash-del-log').forEach(b => {
         b.addEventListener('click', () => {
+          recordDeletedId(b.dataset.lid);
           state.timeLogs = state.timeLogs.filter(x => x.id !== b.dataset.lid);
           persistState();
           renderDashboard();
