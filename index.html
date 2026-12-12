@@ -8271,7 +8271,7 @@
         <div class="dash-card">
           <div class="dash-card-title">
             <span>⏱ Zeit manuell nachtragen</span>
-            <span style="font-size:11px; font-weight:400; color:var(--text-secondary);">Gleicher Name verknüpft automatisch mit Aufgabe &amp; Projekt</span>
+            <span id="dm-reward-preview" style="font-size:11px; font-weight:500; color:var(--q3-accent);">30 Min. → +60 ฿ · +72 XP · -72 Boss-HP</span>
           </div>
           <form id="dash-manual-form" class="dash-manual-form">
             <input id="dm-project" class="field-input" type="text" list="project-suggestions-list" required maxlength="120" placeholder="Aufgabe oder Projekt wählen / eintippen..." />
@@ -8404,8 +8404,29 @@
           showToast('Zeiteintrag gelöscht');
         });
       });
+      const calcManualTimeRewards = (mins) => {
+        const factor = Math.max(1, Number(mins) || 0) / 25;
+        return {
+          berry: Math.max(2, Math.round(50 * factor)),
+          xp: Math.max(2, Math.round(60 * factor)),
+          dmg: Math.max(2, Math.round(60 * factor))
+        };
+      };
+
       const dmProjInp = document.getElementById('dm-project');
       const dmTypeSel = document.getElementById('dm-type');
+      const dmMinsInp = document.getElementById('dm-minutes');
+      const dmPrevEl = document.getElementById('dm-reward-preview');
+      const updateDmPreview = () => {
+        if (!dmMinsInp || !dmPrevEl) return;
+        const m = Math.max(1, parseInt(dmMinsInp.value, 10) || 30);
+        const rw = calcManualTimeRewards(m);
+        dmPrevEl.textContent = `${m} Min. → +${rw.berry} ฿ · +${rw.xp} XP · -${rw.dmg} Boss-HP`;
+      };
+      if (dmMinsInp) {
+        dmMinsInp.addEventListener('input', updateDmPreview);
+        updateDmPreview();
+      }
       if (dmProjInp && dmTypeSel) {
         dmProjInp.addEventListener('input', () => {
           const linked = findLinkedTaskByName(dmProjInp.value, null);
@@ -8421,10 +8442,18 @@
           const mins = parseInt(document.getElementById('dm-minutes').value, 10);
           if (!proj || !mins || mins < 1) return;
           addTimeLog({ project: proj, projectType: type, minutes: mins });
-          playSound('subtask');
+          ensureRpgState();
+          state.rpg.weekStats.focusMinutes += mins;
+          const rw = calcManualTimeRewards(mins);
+          playSound('done');
+          grantReward({
+            berry: rw.berry,
+            xp: rw.xp,
+            dmg: rw.dmg,
+            label: `⏱ ${proj} (+${formatMinutesHuman(mins)})`
+          });
           persistState();
           render();
-          showToast(`+${formatMinutesHuman(mins)} für „${proj}“ eingetragen`, 'success');
         });
       }
     }
