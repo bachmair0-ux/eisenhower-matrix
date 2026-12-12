@@ -3594,6 +3594,19 @@
       };
     }
 
+    let cloudSyncDebounceTimer = null;
+
+    function scheduleCloudSync(delayMs = 350) {
+      if (!currentUser || !db || !hasCompletedInitialCloudSync || isApplyingRemote) return;
+      if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
+      cloudSyncDebounceTimer = setTimeout(() => {
+        cloudSyncDebounceTimer = null;
+        if (!isApplyingRemote && currentUser && db && hasCompletedInitialCloudSync) {
+          saveToCloud(buildStatePayload(state.localUpdatedAt || Date.now()));
+        }
+      }, delayMs);
+    }
+
     function persistState(syncCloud = true) {
       const now = Date.now();
       if (!isApplyingRemote) {
@@ -3607,7 +3620,7 @@
 
       // WICHTIG: Niemals vor dem ersten Cloud-Abgleich ungemergte Daten in die Cloud schreiben!
       if (syncCloud && !isApplyingRemote && currentUser && db && hasCompletedInitialCloudSync) {
-        saveToCloud(payload);
+        scheduleCloudSync(350);
       }
     }
 
@@ -3697,7 +3710,7 @@
         ensureRpgState();
         const localRpg = structuredClone(state.rpg);
         const remoteRpg = structuredClone(data.rpg);
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalDateKey();
 
         // Kaufhistorie & freigeschaltete Klingeltöne zusammenführen
         const mergedPurchases = mergeByIdAndTimestamp(
@@ -4105,6 +4118,14 @@
        HILFSFUNKTIONEN (ID, DATUM, ESCAPING, AUTO-KATEGORISIERUNG)
        ========================================================================= */
     const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+    function getLocalDateKey(dateObj = new Date()) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
 
     function esc(str) {
       return String(str || '')
@@ -6096,6 +6117,7 @@
         delBtn.style.color = 'var(--q1-accent)';
         delBtn.textContent = 'Löschen';
         delBtn.addEventListener('click', () => {
+          recordDeletedId(c.id);
           state.categories = state.categories.filter(x => x.id !== c.id);
           state.tasks.forEach(t => { if (t.categoryId === c.id) t.categoryId = null; });
           persistState();
@@ -6906,6 +6928,7 @@
         delBtn.style.color = 'var(--q1-accent)';
         delBtn.textContent = 'Löschen';
         delBtn.addEventListener('click', () => {
+          recordDeletedId(tpl.id);
           state.recurringTemplates = state.recurringTemplates.filter(r => r.id !== tpl.id);
           state.tasks.forEach(t => { if (t.recurringId === tpl.id) delete t.recurringId; });
           persistState();
@@ -7208,7 +7231,7 @@
 
     function checkBoardClearBonus() {
       ensureRpgState();
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getLocalDateKey();
       if (state.rpg.boardClearDate === todayStr) return;
       const openImportant = state.tasks.filter(t => (t.eisenhowerQuadrant === 'q1' || t.eisenhowerQuadrant === 'q2') && t.kanbanStatus !== 'done');
       if (state.tasks.length > 0 && openImportant.length === 0) {
@@ -7340,7 +7363,7 @@
       const cm = Math.round(getClearMindBonus() * 100);
       if (cm > 0) buffs.push(`🧠 Clear Mind +${cm}%`);
       if (r.shields > 0) buffs.push(`🛡️ ${r.shields}x Schild`);
-      if (r.landgangDate === new Date().toISOString().slice(0, 10)) buffs.push('🏝️ Landgang aktiv (0 ฿)');
+      if (r.landgangDate === getLocalDateKey()) buffs.push('🏝️ Landgang aktiv (0 ฿)');
       document.getElementById('rpg-buffs-row').textContent = buffs.join(' · ') || 'Erledige Q1/Q2-Tasks für Berry & Boss-Schaden';
 
       renderCalendarStrip();
@@ -7349,7 +7372,7 @@
     function renderShopModal() {
       ensureRpgState();
       const r = state.rpg;
-      const isLandgang = r.landgangDate === new Date().toISOString().slice(0, 10);
+      const isLandgang = r.landgangDate === getLocalDateKey();
       document.getElementById('shop-berry-display').textContent = `฿ ${r.berry.toLocaleString('de-DE')}`;
 
       const sqGrid = document.getElementById('side-quests-grid');
@@ -7544,7 +7567,7 @@
       if (item.id === 'pw_buster') grantReward({ dmg: 250 });
       if (item.id === 'pw_admiral') { r.admiralUnlocked = true; state.theme = 'admiral'; }
 
-      const isLandgang = r.landgangDate === new Date().toISOString().slice(0, 10);
+      const isLandgang = r.landgangDate === getLocalDateKey();
       r.purchaseHistory.unshift({
         id: uid('buy'),
         itemId: item.id,
@@ -7583,7 +7606,7 @@
       const list = document.getElementById('cal-events-list');
       if (!list) return;
       ensureRpgState();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalDateKey();
       const todays = (state.rpg.calendarEvents || []).filter(e => e.date === today);
       if (todays.length === 0) {
         list.innerHTML = `<span style="color:var(--text-secondary);">📅 Heute keine Termine (.ics laden oder iCloud-Kurzbefehl ausführen)</span>`;
@@ -7614,7 +7637,7 @@
 
     function spawnUniDailyQuests(silent = false) {
       ensureRpgState();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalDateKey();
       const todays = (state.rpg.calendarEvents || []).filter(e => e.date === today && isUniCalendarEvent(e.title));
       let created = 0;
       for (const ev of todays) {
@@ -7663,7 +7686,7 @@
     document.getElementById('btn-landgang').addEventListener('click', () => {
       ensureRpgState();
       const wk = getWeekKey();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalDateKey();
       if (state.rpg.landgangWeek === wk && state.rpg.landgangDate !== today) {
         showToast('Dein Landgang für diese Woche wurde schon genutzt!', 'warn');
         return;
@@ -8454,8 +8477,14 @@
           const type = document.getElementById('dm-type').value;
           const mins = parseInt(document.getElementById('dm-minutes').value, 10);
           if (!proj || !mins || mins < 1) return;
+          const prevLogLen = state.timeLogs.length;
           addTimeLog({ project: proj, projectType: type, minutes: mins });
+          const createdLog = state.timeLogs.length > prevLogLen ? state.timeLogs[0] : null;
           ensureRpgState();
+          const prevBerry = state.rpg.berry;
+          const prevXp = state.rpg.xp;
+          const prevBossHp = state.rpg.bossHp;
+          const prevBossDefeated = state.rpg.bossDefeated;
           state.rpg.weekStats.focusMinutes += mins;
           const rw = calcManualTimeRewards(mins);
           playSound('done');
@@ -8463,8 +8492,32 @@
             berry: rw.berry,
             xp: rw.xp,
             dmg: rw.dmg,
-            label: `⏱ ${proj} (+${formatMinutesHuman(mins)})`
+            label: `⏱ ${proj} (+${formatMinutesHuman(mins)})`,
+            silentToast: true
           });
+          const actualBerryGain = state.rpg.berry - prevBerry;
+          const actualXpGain = state.rpg.xp - prevXp;
+          showToast(
+            `⏱ ${proj} (+${formatMinutesHuman(mins)}): +${actualBerryGain} ฿ · +${actualXpGain} XP`,
+            'success',
+            'Rückgängig',
+            () => {
+              if (createdLog) {
+                recordDeletedId(createdLog.id);
+                state.timeLogs = state.timeLogs.filter(x => x.id !== createdLog.id);
+              }
+              ensureRpgState();
+              state.rpg.berry = prevBerry;
+              state.rpg.xp = prevXp;
+              state.rpg.bossHp = prevBossHp;
+              state.rpg.bossDefeated = prevBossDefeated;
+              state.rpg.weekStats.focusMinutes = Math.max(0, (state.rpg.weekStats.focusMinutes || 0) - mins);
+              state.rpg.weekStats.berryEarned = Math.max(0, (state.rpg.weekStats.berryEarned || 0) - actualBerryGain);
+              persistState();
+              render();
+              showToast('Zeit-Nachtrag & Belohnung rückgängig gemacht');
+            }
+          );
           persistState();
           render();
         });
@@ -8681,7 +8734,7 @@
 
         if (params.get('wakeup') === '1') {
           ensureRpgState();
-          const today = new Date().toISOString().slice(0, 10);
+          const today = getLocalDateKey();
           pending.wakeupDate = today;
           if (state.rpg.wakeupDate === today) {
             showToast('☀️ First Blood heute schon kassiert — starker Start!', 'info');
