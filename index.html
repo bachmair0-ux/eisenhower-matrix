@@ -3473,6 +3473,9 @@
         if (reason === 'Auto' && list.length > 0 && (now - (list[0].createdAt || 0)) < 10 * 60 * 1000) {
           return;
         }
+        const safeClone = (obj) => {
+          try { return JSON.parse(JSON.stringify(obj)); } catch (_) { return obj; }
+        };
         const entry = {
           id: `snap_${now}`,
           reason,
@@ -3480,11 +3483,11 @@
           taskCount: state.tasks.length,
           logCount: state.timeLogs.length,
           data: {
-            tasks: structuredClone(state.tasks),
-            categories: structuredClone(state.categories),
-            recurringTemplates: structuredClone(state.recurringTemplates),
-            timeLogs: structuredClone(state.timeLogs.slice(0, 500)),
-            rpg: structuredClone(state.rpg),
+            tasks: safeClone(state.tasks),
+            categories: safeClone(state.categories),
+            recurringTemplates: safeClone(state.recurringTemplates),
+            timeLogs: safeClone(state.timeLogs.slice(0, 500)),
+            rpg: safeClone(state.rpg),
             deletedIds: pruneDeletedIds(state.deletedIds)
           }
         };
@@ -3601,8 +3604,6 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (_) {}
-
-      saveAutoSnapshot('Auto');
 
       // WICHTIG: Niemals vor dem ersten Cloud-Abgleich ungemergte Daten in die Cloud schreiben!
       if (syncCloud && !isApplyingRemote && currentUser && db && hasCompletedInitialCloudSync) {
@@ -6335,14 +6336,21 @@
     }
 
     async function syncNowFromCloud(showFeedback = false) {
-      if (!currentUser || !db) return;
+      if (!currentUser || !db) {
+        if (showFeedback) showToast('Bitte zuerst mit Google anmelden', 'warn');
+        return;
+      }
+      const dot = document.getElementById('sync-dot');
+      const mDot = document.getElementById('m-sync-dot');
+      if (dot) dot.className = 'sync-dot syncing';
+      if (mDot) mDot.className = 'sync-dot syncing';
       try {
         const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
         const snap = await getDoc(ref);
         const hadPending = hasUnsyncedChanges || Boolean(state.pendingNfcTrigger);
         isApplyingRemote = true;
         if (snap.exists()) {
-          saveAutoSnapshot('Vor Cloud-Abgleich');
+          saveAutoSnapshot('Vor Sync');
           mergeCloudAndLocalState(snap.data());
         }
         hasCompletedInitialCloudSync = true;
@@ -6350,19 +6358,24 @@
         render();
         isApplyingRemote = false;
 
-        // Nach dem Zusammenführen den aktualisierten Stand sauber in die Cloud schreiben
         if (hadPending || !snap.exists()) {
           await saveToCloud(buildStatePayload(state.localUpdatedAt || Date.now()));
         } else {
           lastCloudSyncAt = Date.now();
+          if (dot) dot.className = 'sync-dot synced';
+          if (mDot) mDot.className = 'sync-dot synced';
           updateLastSyncLabel();
         }
         if (showFeedback) {
-          showToast('✓ Alle Geräte erfolgreich synchronisiert', 'success');
+          showToast('✓ Synchronisiert', 'success');
         }
       } catch (err) {
+        console.warn('syncNowFromCloud:', err);
         isApplyingRemote = false;
-        if (showFeedback) showToast('Synchronisation fehlgeschlagen (offline?)', 'warn');
+        hasCompletedInitialCloudSync = true;
+        if (dot) dot.className = 'sync-dot';
+        if (mDot) mDot.className = 'sync-dot';
+        if (showFeedback) showToast('Sync aktuell nicht möglich (Offline/Netzwerk)', 'warn');
       }
     }
 
@@ -8703,6 +8716,14 @@
     updatePomoUI();
     restorePomoState();
     handleUrlTriggers();
+    window.addEventListener('error', ev => {
+      console.error('App error:', ev.error || ev.message);
+      isApplyingRemote = false;
+    });
+    window.addEventListener('unhandledrejection', ev => {
+      console.warn('Promise rejection:', ev.reason);
+      isApplyingRemote = false;
+    });
     runBackgroundChecks();
     setInterval(runBackgroundChecks, 30000);
     initCloudSync();
