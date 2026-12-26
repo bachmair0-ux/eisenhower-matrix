@@ -1866,7 +1866,7 @@
       /* Native iOS Bottom Tab Bar mit Home-Indicator Safe-Area */
       .mobile-tabbar {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(6, 1fr);
         position: fixed;
         bottom: 0;
         left: 0;
@@ -2397,6 +2397,169 @@
       .dash-grid-2 { grid-template-columns: 1fr; }
       .dash-manual-form { grid-template-columns: 1fr 1fr; }
     }
+
+    /* =========================================================================
+       14. LERNPLAN-REITER (ABGABEN, KLAUSUREN, CHEATSHEETS & WOCHENRHYTHMUS)
+       ========================================================================= */
+    .sp-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sp-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sp-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .sp-subject-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .sp-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sp-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sp-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .sp-card-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sp-check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sp-check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-primary);
+      padding: 4px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .sp-check-row:hover { background: var(--bg-control); }
+    .sp-check-row.done span.sp-check-txt {
+      text-decoration: line-through;
+      color: var(--text-tertiary);
+    }
+
+    .sp-phase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sp-phase-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sp-phase-card.active-phase {
+      border-color: var(--q2-accent);
+      background: var(--q2-tint);
+    }
+
+    .sp-sheet-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .sp-sheet-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-app);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .sp-sheet-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .sp-sheet-btn.done {
+      background: var(--st-done-tint);
+      border-color: var(--st-done);
+      color: var(--st-done);
+      font-weight: 600;
+    }
+
+    .sp-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .sp-day-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+    }
+    .sp-day-card.today {
+      border-color: var(--q2-accent);
+      background: var(--q2-tint);
+    }
+
+    @media (max-width: 960px) {
+      .sp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sp-subject-grid { grid-template-columns: 1fr; }
+      .sp-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
   </style>
 </head>
 <body>
@@ -2418,6 +2581,10 @@
         <button type="button" class="seg-btn" data-view="dashboard" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
           <span>Dashboard</span>
+        </button>
+        <button type="button" class="seg-btn" data-view="studyplan" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Lernplan</span>
         </button>
       </div>
     </div>
@@ -2647,6 +2814,9 @@
 
     <!-- Ansicht 3: Zeit-Dashboard -->
     <section id="dashboard-view" class="dash-wrap hidden" aria-label="Zeit-Dashboard"></section>
+
+    <!-- Ansicht 4: Lernplan -->
+    <section id="studyplan-view" class="sp-wrap hidden" aria-label="Lernplan"></section>
   </main>
 
   <!-- Popover-Backdrop (Mobile) & Popovers als direkte Kinder von <body> (iOS-Safari-sicher) -->
@@ -3195,6 +3365,10 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
       <span>Dashboard</span>
     </button>
+    <button type="button" class="m-tab" data-m-view="studyplan">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Plan</span>
+    </button>
     <button type="button" class="m-tab" id="m-tab-account">
       <span style="position:relative; display:inline-flex;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -3407,6 +3581,8 @@
       timeLogs: [],
       dashRange: '30d',
       dashType: 'all',
+      studyPlanChecks: {},
+      studyPlanTab: 'subjects',
       notifications: [],
       alertedMap: {}, // { taskId: 'warn' | 'critical' }
       theme: 'light',
@@ -3555,7 +3731,8 @@
           state.theme = (parsed.theme === 'dark' || parsed.theme === 'admiral') ? parsed.theme : 'light';
           state.rpg = parsed.rpg || null;
           state.soundEnabled = parsed.soundEnabled !== false;
-          state.view = (parsed.view === 'matrix' || parsed.view === 'dashboard') ? parsed.view : 'kanban';
+          state.view = (parsed.view === 'matrix' || parsed.view === 'dashboard' || parsed.view === 'studyplan') ? parsed.view : 'kanban';
+          state.studyPlanChecks = (parsed.studyPlanChecks && typeof parsed.studyPlanChecks === 'object') ? parsed.studyPlanChecks : {};
           state.sortBy = parsed.sortBy || 'manual';
           state.hideDoneInMatrix = Boolean(parsed.hideDoneInMatrix);
           state.deletedIds = pruneDeletedIds(parsed.deletedIds);
@@ -3588,6 +3765,7 @@
         view: state.view,
         sortBy: state.sortBy,
         hideDoneInMatrix: state.hideDoneInMatrix,
+        studyPlanChecks: state.studyPlanChecks || {},
         rpg: state.rpg,
         updatedAt: ts,
         hasUnsyncedChanges
@@ -3769,6 +3947,9 @@
       if (state.pendingNfcTrigger && state.pendingNfcTrigger.view) {
         state.view = state.pendingNfcTrigger.view;
       }
+      if (data.studyPlanChecks && typeof data.studyPlanChecks === 'object') {
+        state.studyPlanChecks = { ...(data.studyPlanChecks || {}), ...(state.studyPlanChecks || {}) };
+      }
       state.pendingNfcTrigger = null;
       state.localUpdatedAt = Math.max(state.localUpdatedAt || 0, remoteUpdatedAt);
     }
@@ -3788,6 +3969,7 @@
           notifications: payload.notifications,
           deletedIds: payload.deletedIds || {},
           theme: payload.theme,
+          studyPlanChecks: payload.studyPlanChecks || {},
           rpg: payload.rpg,
           updatedAt: payload.updatedAt
         }, { merge: true });
@@ -5407,13 +5589,15 @@
         b.setAttribute('aria-selected', String(active));
       });
 
-      const titleMap = { kanban: 'Kanban-Board', matrix: 'Eisenhower-Matrix', dashboard: 'Zeit-Dashboard' };
+      const titleMap = { kanban: 'Kanban-Board', matrix: 'Eisenhower-Matrix', dashboard: 'Zeit-Dashboard', studyplan: 'Lernplan' };
       document.getElementById('view-title').textContent = titleMap[state.view] || 'Kanban-Board';
       const openCount = state.tasks.filter(t => t.kanbanStatus !== 'done').length;
       const doneCount = state.tasks.length - openCount;
       document.getElementById('view-meta').textContent = state.view === 'dashboard'
         ? `${state.timeLogs.length} Sessions erfasst`
-        : `${openCount} offen · ${doneCount} erledigt`;
+        : (state.view === 'studyplan'
+          ? 'WS 2026/27 · Gruppe B'
+          : `${openCount} offen · ${doneCount} erledigt`);
 
       const recCountEl = document.getElementById('recurring-chip-count');
       if (recCountEl) {
@@ -5426,7 +5610,7 @@
       const multiSubTasks = state.tasks.filter(t => Array.isArray(t.subtasks) && t.subtasks.length > 2);
       const allSubBtn = document.getElementById('btn-toggle-all-subtasks');
       if (allSubBtn) {
-        allSubBtn.classList.toggle('hidden', multiSubTasks.length === 0 || state.view === 'dashboard');
+        allSubBtn.classList.toggle('hidden', multiSubTasks.length === 0 || state.view === 'dashboard' || state.view === 'studyplan');
         const anyExpanded = multiSubTasks.some(t => {
           const hasOv = Object.prototype.hasOwnProperty.call(state.subtaskExpandOverrides, t.id);
           return hasOv ? Boolean(state.subtaskExpandOverrides[t.id]) : t.subtasks.length <= 3;
@@ -5470,26 +5654,36 @@
       const kbView = document.getElementById('kanban-view');
       const mxView = document.getElementById('matrix-view');
       const dbView = document.getElementById('dashboard-view');
+      const spView = document.getElementById('studyplan-view');
       const qaBar = document.getElementById('quick-add-bar');
       const mScope = document.getElementById('mobile-scope-bar');
-      const isDash = state.view === 'dashboard';
-      if (qaBar) qaBar.classList.toggle('hidden', isDash);
-      if (mScope) mScope.classList.toggle('hidden', isDash);
+      const hideBoardChrome = state.view === 'dashboard' || state.view === 'studyplan';
+      if (qaBar) qaBar.classList.toggle('hidden', hideBoardChrome);
+      if (mScope) mScope.classList.toggle('hidden', hideBoardChrome);
 
       if (state.view === 'kanban') {
         kbView.classList.remove('hidden');
         mxView.classList.add('hidden');
         dbView.classList.add('hidden');
+        if (spView) spView.classList.add('hidden');
         renderKanban();
       } else if (state.view === 'matrix') {
         kbView.classList.add('hidden');
         mxView.classList.remove('hidden');
         dbView.classList.add('hidden');
+        if (spView) spView.classList.add('hidden');
         renderMatrix();
+      } else if (state.view === 'studyplan') {
+        kbView.classList.add('hidden');
+        mxView.classList.add('hidden');
+        dbView.classList.add('hidden');
+        if (spView) spView.classList.remove('hidden');
+        renderStudyPlan();
       } else {
         kbView.classList.add('hidden');
         mxView.classList.add('hidden');
         dbView.classList.remove('hidden');
+        if (spView) spView.classList.add('hidden');
         renderDashboard();
       }
 
@@ -7047,6 +7241,7 @@
           categories: state.categories,
           recurringTemplates: state.recurringTemplates,
           timeLogs: state.timeLogs,
+          studyPlanChecks: state.studyPlanChecks || {},
           rpg: state.rpg
         };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -7075,6 +7270,7 @@
           if (Array.isArray(parsed.categories) && parsed.categories.length) state.categories = parsed.categories;
           if (Array.isArray(parsed.recurringTemplates)) state.recurringTemplates = parsed.recurringTemplates;
           if (Array.isArray(parsed.timeLogs)) state.timeLogs = parsed.timeLogs;
+          if (parsed.studyPlanChecks && typeof parsed.studyPlanChecks === 'object') state.studyPlanChecks = parsed.studyPlanChecks;
           if (parsed.rpg) state.rpg = parsed.rpg;
           persistState();
           render();
@@ -8691,7 +8887,7 @@
         const pending = state.pendingNfcTrigger || {};
 
         const viewParam = params.get('view');
-        if (viewParam === 'matrix' || viewParam === 'kanban' || viewParam === 'dashboard') {
+        if (viewParam === 'matrix' || viewParam === 'kanban' || viewParam === 'dashboard' || viewParam === 'studyplan') {
           state.view = viewParam;
           pending.view = viewParam;
           mutatedState = true;
@@ -8758,6 +8954,467 @@
           window.history.replaceState({}, document.title, window.location.pathname);
         }
       } catch (_) {}
+    }
+
+
+    /* =========================================================================
+       LERNPLAN-ENGINE (WS 2026/27 · GRUPPE B · ABGABEN, KLAUSUREN & CHEATSHEETS)
+       ========================================================================= */
+    const STUDY_PLAN_ITEMS = [
+      {
+        id: 'sp_wa',
+        title: 'Wissenschaftliches Arbeiten (Plakat)',
+        kind: 'Abgabe · Gruppe B',
+        deadline: '2027-01-17T23:59:00',
+        deadlineLabel: '17.01. (Gruppe B)',
+        color: '#C85A53',
+        status: 'Noch nicht begonnen – Gruppe zuerst informieren!',
+        material: 'DIN A2 PDF · Teamarbeit · Dateiname: [AB]_WA_WS26_...',
+        projectType: 'Uni',
+        pomoName: 'WA Plakat DIN A2',
+        tasks: [
+          { id: 'wa_1', label: 'Gruppe sofort anschreiben & Rollen verteilen' },
+          { id: 'wa_2', label: 'Grundlagen: Definition, Zweck & typische Poster-Elemente' },
+          { id: 'wa_3', label: 'Layout/Design: Richtlinien, gute Beispiele & typische Fehler' },
+          { id: 'wa_4', label: 'Visualisierung: Diagramme/Bilder, Textmenge (300–500 Wörter)' },
+          { id: 'wa_5', label: 'DIN-A2-PDF exportieren, Dateinamen prüfen & abgeben' }
+        ]
+      },
+      {
+        id: 'sp_design',
+        title: 'Design (Generatives Gestalten)',
+        kind: 'Abgabe · 100 Punkte',
+        deadline: '2027-01-21T23:59:00',
+        deadlineLabel: '21.01.',
+        color: '#7E6FA8',
+        status: 'Tokio & Fuji laufen bereits als Vorschau in TouchDesigner',
+        material: 'Keine bildgenerierende KI / kein KI-Upscaling! KI für Text/Code angeben',
+        projectType: '3D',
+        pomoName: 'Design TouchDesigner Booklet',
+        tasks: [
+          { id: 'des_1', label: 'Aufgabe 1 (15 P.): Noise-Test in der Cave schriftlich ausarbeiten' },
+          { id: 'des_2', label: 'TD-Netzwerke (20 P.): relative Pfade, Custom Parameters & Kommentare' },
+          { id: 'des_3', label: 'Alle Booklet-Bilder in voller Auflösung neu rendern' },
+          { id: 'des_4', label: 'Booklet (40 P.): 16 Seiten, 16×24 cm, Sequenz & Beschnitt prüfen' },
+          { id: 'des_5', label: 'Doku (25 P.): ~10 S., Screenshots, mind. 2 Fehlversuche & KI-Quellen' },
+          { id: 'des_6', label: 'Lauffähigkeitstest: Ordner kopieren & .toe auf anderem Pfad öffnen' }
+        ]
+      },
+      {
+        id: 'sp_kamera',
+        title: 'Kameratechnik (Semesterfilm)',
+        kind: 'Praxisprüfung · Gruppe',
+        deadline: '2027-01-22T18:00:00',
+        deadlineLabel: '22.01., 18:00 Uhr',
+        color: '#B88E44',
+        status: 'Rohschnitt & Musik stehen – Fokus jetzt auf SFX & Feinschnitt',
+        material: 'Max. 150 Sek. gesamt (dein Teil ~30 Sek.) · Ohne Dialoge',
+        projectType: 'Video',
+        pomoName: 'Semesterfilm SFX & Feinschnitt',
+        tasks: [
+          { id: 'kam_1', label: 'Genaue Schnitte & Timing auf Musik-Beats feinschleifen' },
+          { id: 'kam_2', label: 'SFX (Schwert, Schritte, Bauchknurren, Übergang Mensa) einbauen' },
+          { id: 'kam_3', label: 'Color Grading & Audio-Mix (Musikrechte prüfen!)' },
+          { id: 'kam_4', label: 'Eigenen Tätigkeitsbericht (Pflicht pro Person!) schreiben' },
+          { id: 'kam_5', label: 'Filmdatei + Storyboard (1× Team) + Tätigkeitsbericht abgeben' }
+        ]
+      },
+      {
+        id: 'sp_mathe',
+        title: 'Mathe',
+        kind: 'Klausur · Mit Übung machbar',
+        deadline: '2027-01-25T09:00:00',
+        deadlineLabel: '25.01.',
+        color: '#4A7B9D',
+        status: 'Nur mit aktivem Rechnen machbar · Mitternachtsformel nutzen',
+        material: 'Altklausuren vorhanden · 6 DIN-A4-Seiten Cheatsheet erlaubt',
+        projectType: 'Uni',
+        pomoName: 'Mathe Klausurvorbereitung',
+        cheatsheetPages: 6,
+        cheatsheetPrefix: 'cs_mathe_',
+        tasks: [
+          { id: 'mat_1', label: 'Themenblöcke & Übungsblätter strukturiert durchrechnen' },
+          { id: 'mat_2', label: '6-Seiten-Cheatsheet parallel mit konkreten Beispielen füllen' },
+          { id: 'mat_3', label: 'Altklausur 1 auf Zeit (nur mit 6-Seiten-Cheatsheet)' },
+          { id: 'mat_4', label: 'Altklausur 2 auf Zeit & Fehlerquellen ins Cheatsheet ergänzen' }
+        ]
+      },
+      {
+        id: 'sp_tg',
+        title: 'Technische Grundlagen',
+        kind: 'Klausur · Vorerfahrung',
+        deadline: '2027-01-28T09:00:00',
+        deadlineLabel: '28.01.',
+        color: '#5A8F76',
+        status: 'Vorerfahrung vorhanden – nicht unterschätzen, sauber anwenden',
+        material: 'Altklausuren vorhanden · Keine Hilfsmittel erlaubt',
+        projectType: 'Uni',
+        pomoName: 'Technische Grundlagen',
+        tasks: [
+          { id: 'tg_1', label: 'Alle Kernformeln & Konzepte aus dem Kopf abfragen (Active Recall)' },
+          { id: 'tg_2', label: 'Altklausuren komplett ohne Hilfsmittel durchrechnen' },
+          { id: 'tg_3', label: 'Rechen- & Flüchtigkeitsfehler am 26.–27.01. gezielt ausbügeln' }
+        ]
+      },
+      {
+        id: 'sp_info',
+        title: 'Informatik / Programmieren',
+        kind: 'Klausur · Sehr schwer',
+        deadline: '2027-02-02T09:00:00',
+        deadlineLabel: '02.02.',
+        color: '#C85A53',
+        status: 'Höchster Schwierigkeitsgrad – früh & regelmäßig starten!',
+        material: 'Nur Übungsblätter · Keine Hilfsmittel (Papier & Stift!)',
+        projectType: 'Uni',
+        pomoName: 'Informatik Code auf Papier',
+        tasks: [
+          { id: 'inf_1', label: 'Übungsblätter 1–3 komplett auf Papier lösen & Dry Run üben' },
+          { id: 'inf_2', label: 'Schleifen, Funktionen & typische Syntaxfehler auswendig beherrschen' },
+          { id: 'inf_3', label: 'Schwerste Aufgabentypen ohne IDE unter Zeitdruck simulieren' },
+          { id: 'inf_4', label: 'Vollgas-Block 29.01.–01.02. durchziehen' }
+        ]
+      },
+      {
+        id: 'sp_mm',
+        title: 'Medienmechanik',
+        kind: 'Klausur · Vorerfahrung',
+        deadline: '2027-02-08T09:00:00',
+        deadlineLabel: '08.02.',
+        color: '#568C94',
+        status: 'Vorerfahrung vorhanden – trotzdem konsequent rechnen',
+        material: 'Nur Übungsblätter · 2 DIN-A4-Seiten Cheatsheet erlaubt',
+        projectType: 'Uni',
+        pomoName: 'Medienmechanik',
+        cheatsheetPages: 2,
+        cheatsheetPrefix: 'cs_mm_',
+        tasks: [
+          { id: 'mm_1', label: 'Themen-Scan & relevante Übungsaufgaben filtern' },
+          { id: 'mm_2', label: 'Alle Übungsblätter Schritt für Schritt durchrechnen' },
+          { id: 'mm_3', label: '2-Seiten-Cheatsheet mit Skizzen & Rechenwegen finalisieren' },
+          { id: 'mm_4', label: 'Generalprobe am 07.02. (Aufgaben auf Zeit)' }
+        ]
+      }
+    ];
+
+    const STUDY_PLAN_PHASES = [
+      {
+        id: 'ph_1',
+        time: '27. Dez – 03. Jan',
+        title: 'Phase 1: WA anstoßen & Grundlagen legen',
+        note: '28.12., 31.12. & 01.01. sind komplett frei (~16–18 h)',
+        startIso: '2026-12-26',
+        endIso: '2027-01-03',
+        items: [
+          { id: 'ph1_1', label: 'WA-Gruppe sofort informieren & Aufgaben aufteilen' },
+          { id: 'ph1_2', label: 'Design: Tokio/Fuji-System sauber machen + Noise-Test-Text starten' },
+          { id: 'ph1_3', label: 'Kameratechnik: Ersten SFX-Block & Beats nachziehen' },
+          { id: 'ph1_4', label: 'Informatik: Erste Übungsblätter auf Papier · Mathe: Cheatsheet S. 1' }
+        ]
+      },
+      {
+        id: 'ph_2',
+        time: '04. Jan – 10. Jan',
+        title: 'Phase 2: Produktions- & Aufbauwoche',
+        note: 'Volle Woche (~20–24 h)',
+        startIso: '2027-01-04',
+        endIso: '2027-01-10',
+        items: [
+          { id: 'ph2_1', label: 'WA: DIN-A2-Poster zu ~80 % füllen' },
+          { id: 'ph2_2', label: 'Design: Finale Bilder rendern & 16-Seiten-Booklet aufbauen' },
+          { id: 'ph2_3', label: 'Kameratechnik: SFX & Feinschnitt größtenteils abschließen' },
+          { id: 'ph2_4', label: 'Informatik & Mathe: je 4 h fest + Mathe-Cheatsheet S. 2–3' }
+        ]
+      },
+      {
+        id: 'ph_3',
+        time: '11. Jan – 17. Jan',
+        title: 'Phase 3: WA-Abgabe & Design-Finish',
+        note: 'Ziel: Abgaben zu ~90 % abhaken (~20–24 h)',
+        startIso: '2027-01-11',
+        endIso: '2027-01-17',
+        items: [
+          { id: 'ph3_1', label: 'WA-Poster PDF prüfen, korrekt benennen & am 17.01. abgeben' },
+          { id: 'ph3_2', label: 'Design: Doku (~10 S.) + Booklet-Beschnitt finalisieren' },
+          { id: 'ph3_3', label: 'Kameratechnik: Tätigkeitsbericht schreiben & Export testen' },
+          { id: 'ph3_4', label: 'Mathe-Cheatsheet auf 5–6 Seiten · Informatik warmhalten' }
+        ]
+      },
+      {
+        id: 'ph_4',
+        time: '18. Jan – 25. Jan',
+        title: 'Phase 4: Design & Film abgeben → Mathe-Sprint',
+        note: 'Do 21.01. Design · Fr 22.01. Kamera · Mo 25.01. Mathe',
+        startIso: '2027-01-18',
+        endIso: '2027-01-25',
+        items: [
+          { id: 'ph4_1', label: 'Design: .toe-Ordner-Test auf anderem Pfad → Do 21.01. abgeben' },
+          { id: 'ph4_2', label: 'Kameratechnik: Film + Storyboard + Bericht → Fr 22.01., 18 Uhr' },
+          { id: 'ph4_3', label: 'Sa–So (23./24.01.): 2 Mathe-Altklausuren auf Zeit → Mo 25.01. Klausur' }
+        ]
+      },
+      {
+        id: 'ph_5',
+        time: '26. Jan – 08. Feb',
+        title: 'Phase 5: Reiner Klausuren-Fokus',
+        note: 'Do 28.01. TG · Di 02.02. Info · Mo 08.02. Medienmechanik',
+        startIso: '2027-01-26',
+        endIso: '2027-02-08',
+        items: [
+          { id: 'ph5_1', label: '26.–27.01.: TG-Altklausuren & Active Recall → Do 28.01. Klausur' },
+          { id: 'ph5_2', label: '29.01.–01.02.: Vollgas Informatik (Papier & Dry Runs) → Di 02.02.' },
+          { id: 'ph5_3', label: '03.–07.02.: Medienmechanik + 2-Seiten-Cheatsheet → Mo 08.02.' }
+        ]
+      }
+    ];
+
+    const STUDY_WEEK_TEMPLATE = [
+      { dayIdx: 1, day: 'Mo', time: '1,5–2 h', mode: 'Pomodoro 25/5', focus: 'Info/Mathe (FF-Meeting abends)' },
+      { dayIdx: 2, day: 'Di', time: '1,5 h + Sport', mode: 'Pomodoro 25/5', focus: 'Sport-Reset + Mathe-Cheatsheet' },
+      { dayIdx: 3, day: 'Mi', time: '2,5–3 h', mode: 'Deep Work', focus: 'Design / WA-Plakat' },
+      { dayIdx: 4, day: 'Do', time: '2,5–3 h', mode: 'Deep Work', focus: 'Kamera SFX + 1 Sprint Info' },
+      { dayIdx: 5, day: 'Fr', time: '2–2,5 h', mode: 'Pomodoro 50/10', focus: 'Informatik (Code auf Papier)' },
+      { dayIdx: 6, day: 'Sa', time: '4–5 h', mode: '2× Deep Work', focus: 'Großes Projekt + Mathe/MM' },
+      { dayIdx: 0, day: 'So', time: '4–5 h', mode: 'Active Recall', focus: 'Altklausuren + Wochen-Check' }
+    ];
+
+    function daysUntilIso(isoStr) {
+      const target = new Date(isoStr).getTime();
+      const diff = target - Date.now();
+      return Math.ceil(diff / 86400000);
+    }
+
+    function toggleStudyPlanCheck(itemId, label) {
+      if (!state.studyPlanChecks || typeof state.studyPlanChecks !== 'object') state.studyPlanChecks = {};
+      const nextVal = !state.studyPlanChecks[itemId];
+      state.studyPlanChecks[itemId] = nextVal;
+      if (nextVal) {
+        playSound('subtask');
+        grantReward({ berry: 40, xp: 25, dmg: 35, label: `✓ Lernplan: ${label}` });
+      } else {
+        playSound('move');
+      }
+      persistState();
+      renderStudyPlan();
+    }
+
+    function renderStudyPlan() {
+      const root = document.getElementById('studyplan-view');
+      if (!root) return;
+      if (!state.studyPlanChecks || typeof state.studyPlanChecks !== 'object') state.studyPlanChecks = {};
+
+      let totalChecks = 0;
+      let doneChecks = 0;
+      for (const s of STUDY_PLAN_ITEMS) {
+        for (const t of s.tasks) {
+          totalChecks++;
+          if (state.studyPlanChecks[t.id]) doneChecks++;
+        }
+        if (s.cheatsheetPages) {
+          for (let i = 1; i <= s.cheatsheetPages; i++) {
+            totalChecks++;
+            if (state.studyPlanChecks[s.cheatsheetPrefix + i]) doneChecks++;
+          }
+        }
+      }
+      for (const p of STUDY_PLAN_PHASES) {
+        for (const it of p.items) {
+          totalChecks++;
+          if (state.studyPlanChecks[it.id]) doneChecks++;
+        }
+      }
+      const overallPct = totalChecks > 0 ? Math.round((doneChecks / totalChecks) * 100) : 0;
+
+      const upcoming = STUDY_PLAN_ITEMS
+        .map(s => ({ ...s, days: daysUntilIso(s.deadline) }))
+        .sort((a, b) => a.days - b.days);
+      const nextItem = upcoming.find(x => x.days >= 0) || upcoming[upcoming.length - 1];
+      const nextLabel = nextItem ? `${nextItem.days} Tage` : '–';
+      const nextSub = nextItem ? `${nextItem.title.split(' (')[0]} (${nextItem.deadlineLabel})` : 'Alles erledigt';
+
+      const todayIso = getLocalDateKey();
+      const todayIdx = new Date().getDay();
+      const activeSubTab = state.studyPlanTab || 'subjects';
+
+      let bodyHtml = '';
+      if (activeSubTab === 'subjects') {
+        bodyHtml = `
+          <div class="sp-subject-grid">
+            ${STUDY_PLAN_ITEMS.map(s => {
+              const dLeft = daysUntilIso(s.deadline);
+              const badgeClass = dLeft <= 22 ? 'critical' : (dLeft <= 30 ? 'warn' : '');
+              const dText = dLeft < 0 ? 'Vorbei' : (dLeft === 0 ? 'Heute!' : `in ${dLeft} Tagen`);
+              const sTotal = s.tasks.length + (s.cheatsheetPages || 0);
+              let sDone = s.tasks.filter(t => state.studyPlanChecks[t.id]).length;
+              if (s.cheatsheetPages) {
+                for (let i = 1; i <= s.cheatsheetPages; i++) {
+                  if (state.studyPlanChecks[s.cheatsheetPrefix + i]) sDone++;
+                }
+              }
+              const sPct = sTotal > 0 ? Math.round((sDone / sTotal) * 100) : 0;
+              return `
+                <article class="sp-card" style="border-left: 3px solid ${s.color};">
+                  <div class="sp-card-head">
+                    <div style="min-width:0;">
+                      <div class="sp-card-title">${esc(s.title)}</div>
+                      <div class="sp-card-meta">
+                        <span>${esc(s.kind)}</span>
+                        <span>·</span>
+                        <span style="color:var(--text-primary); font-weight:500;">${esc(s.deadlineLabel)}</span>
+                      </div>
+                    </div>
+                    <span class="deadline-badge ${badgeClass}">${esc(dText)}</span>
+                  </div>
+                  <div style="font-size:12px; color:var(--text-secondary);">
+                    <div><strong>Stand:</strong> ${esc(s.status)}</div>
+                    <div style="margin-top:2px;"><strong>Material:</strong> ${esc(s.material)}</div>
+                  </div>
+                  <div class="progress-wrap" style="margin-top:2px;">
+                    <div class="progress-track"><div class="progress-fill${sPct === 100 ? ' complete' : ''}" style="width:${sPct}%; background:${s.color};"></div></div>
+                    <span class="progress-pct">${sDone}/${sTotal}</span>
+                  </div>
+                  ${s.cheatsheetPages ? `
+                    <div>
+                      <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">Cheatsheet-Seiten (DIN A4):</div>
+                      <div class="sp-sheet-row">
+                        ${Array.from({ length: s.cheatsheetPages }, (_, i) => {
+                          const cid = s.cheatsheetPrefix + (i + 1);
+                          const isDone = Boolean(state.studyPlanChecks[cid]);
+                          return `<button type="button" class="sp-sheet-btn${isDone ? ' done' : ''}" data-sp-check="${cid}" data-sp-label="${esc(s.title)} Cheatsheet S. ${i + 1}">${isDone ? '✓ ' : ''}Seite ${i + 1}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                  <div class="sp-check-list">
+                    ${s.tasks.map(t => {
+                      const isDone = Boolean(state.studyPlanChecks[t.id]);
+                      return `
+                        <div class="sp-check-row${isDone ? ' done' : ''}" data-sp-check="${t.id}" data-sp-label="${esc(t.label)}">
+                          <span class="sub-check${isDone ? ' checked' : ''}" style="margin-top:2px;">
+                            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                          </span>
+                          <span class="sp-check-txt">${esc(t.label)}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                  <div style="display:flex; justify-content:flex-end; gap:6px; padding-top:4px; border-top:1px solid var(--border);">
+                    <button type="button" class="micro-action sp-focus-btn" data-sp-pomo="${esc(s.pomoName)}" data-sp-type="${esc(s.projectType)}">▶ Fokus starten</button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (activeSubTab === 'phases') {
+        bodyHtml = `
+          <div class="sp-phase-list">
+            ${STUDY_PLAN_PHASES.map(p => {
+              const isActive = todayIso >= p.startIso && todayIso <= p.endIso;
+              return `
+                <div class="sp-phase-card${isActive ? ' active-phase' : ''}">
+                  <div class="sp-card-head">
+                    <div>
+                      <div class="sp-card-title">${isActive ? '📍 ' : ''}${esc(p.title)}</div>
+                      <div class="sp-card-meta"><span>${esc(p.note)}</span></div>
+                    </div>
+                    <span class="deadline-badge${isActive ? ' warn' : ''}">${esc(p.time)}</span>
+                  </div>
+                  <div class="sp-check-list">
+                    ${p.items.map(it => {
+                      const isDone = Boolean(state.studyPlanChecks[it.id]);
+                      return `
+                        <div class="sp-check-row${isDone ? ' done' : ''}" data-sp-check="${it.id}" data-sp-label="${esc(it.label)}">
+                          <span class="sub-check${isDone ? ' checked' : ''}" style="margin-top:2px;">
+                            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                          </span>
+                          <span class="sp-check-txt">${esc(it.label)}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="sp-card">
+            <div class="sp-card-title">Dein Abend-Wochenrhythmus (18–25 Std. / Woche)</div>
+            <div class="sp-week-grid">
+              ${STUDY_WEEK_TEMPLATE.map(d => `
+                <div class="sp-day-card${todayIdx === d.dayIdx ? ' today' : ''}">
+                  <div style="display:flex; align-items:center; justify-content:space-between; font-weight:700; color:var(--text-primary);">
+                    <span>${d.day}${todayIdx === d.dayIdx ? ' (Heute)' : ''}</span>
+                  </div>
+                  <div class="tabular" style="color:var(--q2-accent); font-weight:600;">${esc(d.time)}</div>
+                  <div style="color:var(--text-tertiary);">${esc(d.mode)}</div>
+                  <div style="color:var(--text-secondary); margin-top:2px;">${esc(d.focus)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div style="font-size:12px; color:var(--text-secondary); padding-top:6px; border-top:1px solid var(--border);">
+              <strong>Freie Tage fest eingeplant:</strong> 28. Dez, 31. Dez &amp; 01. Jan · <strong>Mo abends:</strong> FastForest-Meeting · <strong>Di:</strong> Sport als Reset
+            </div>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="sp-toolbar">
+          <div class="smart-bar">
+            <button type="button" class="chip${activeSubTab === 'subjects' ? ' active' : ''}" data-sptab="subjects">Fächer &amp; Abgaben (7)</button>
+            <button type="button" class="chip${activeSubTab === 'phases' ? ' active' : ''}" data-sptab="phases">Zeitstrahl (5 Phasen)</button>
+            <button type="button" class="chip${activeSubTab === 'week' ? ' active' : ''}" data-sptab="week">Wochenrhythmus</button>
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary);">Jeder abgehakte Punkt bringt <strong>+40 ฿ · +25 XP · -35 Boss-HP</strong></div>
+        </div>
+
+        <div class="sp-kpi-grid">
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">${esc(nextLabel)}</span>
+            <span class="dash-kpi-lbl">Nächste Deadline: ${esc(nextSub)}</span>
+          </div>
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">${overallPct} %</span>
+            <span class="dash-kpi-lbl">Gesamtfortschritt (${doneChecks}/${totalChecks})</span>
+          </div>
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">18–25 h</span>
+            <span class="dash-kpi-lbl">Wochen-Budget (Mo–Fr 2–3 h, WE 4–5 h)</span>
+          </div>
+          <div class="dash-kpi">
+            <span class="dash-kpi-val">3 Tage</span>
+            <span class="dash-kpi-lbl">Geblockt frei (28.12., 31.12., 01.01.)</span>
+          </div>
+        </div>
+
+        ${bodyHtml}
+      `;
+
+      root.querySelectorAll('[data-sptab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.studyPlanTab = btn.dataset.sptab;
+          renderStudyPlan();
+        });
+      });
+      root.querySelectorAll('[data-sp-check]').forEach(el => {
+        el.addEventListener('click', () => {
+          toggleStudyPlanCheck(el.dataset.spCheck, el.dataset.spLabel);
+        });
+      });
+      root.querySelectorAll('.sp-focus-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pomo.pinnedTaskId = null;
+          pomo.pinnedLabel = btn.dataset.spPomo;
+          const pInp = document.getElementById('pomo-project-input');
+          const pSel = document.getElementById('pomo-type-select');
+          if (pInp) pInp.value = btn.dataset.spPomo || '';
+          if (pSel) pSel.value = btn.dataset.spType || 'Uni';
+          setPomoDuration(25);
+          document.getElementById('pomo-modal').classList.remove('hidden');
+        });
+      });
     }
 
     /* =========================================================================
