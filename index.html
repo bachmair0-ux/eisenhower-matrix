@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.5</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.6</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.5</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.6</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3471,7 +3471,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.5';
+    const APP_VERSION = 'v7.6';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -3542,6 +3542,281 @@
       { id: 'priority', label: 'Priorität (Q1 bis Q4)' },
       { id: 'progress', label: 'Erledigungsgrad' },
       { id: 'updatedAt', label: 'Zuletzt aktualisiert' }
+    ];
+
+    const MARINE_RANKS = [
+      { minXp: 0, title: 'Kajütenjunge' },
+      { minXp: 250, title: 'Matrose' },
+      { minXp: 600, title: 'Gefreiter' },
+      { minXp: 1050, title: 'Obergefreiter' },
+      { minXp: 1600, title: 'Unteroffizier' },
+      { minXp: 2250, title: 'Bootsmann' },
+      { minXp: 3000, title: 'Stabsbootsmann' },
+      { minXp: 3900, title: 'Fähnrich' },
+      { minXp: 4950, title: 'Leutnant zur See' },
+      { minXp: 6150, title: 'Oberleutnant' },
+      { minXp: 7500, title: 'Kapitänleutnant' },
+      { minXp: 9050, title: 'Korvettenkapitän' },
+      { minXp: 10800, title: 'Fregattenkapitän' },
+      { minXp: 12800, title: 'Kapitän' },
+      { minXp: 15100, title: 'Kommodore' },
+      { minXp: 17800, title: 'Konteradmiral' },
+      { minXp: 21000, title: 'Vizeadmiral' },
+      { minXp: 25000, title: 'Admiral' },
+      { minXp: 30000, title: 'Großadmiral' },
+      { minXp: 40000, title: 'Oberbefehlshaber' }
+    ];
+    const WEEKLY_BOSSES = [
+      'Buggy der Clown', 'Arlong', 'Sir Crocodile', 'Rob Lucci',
+      'Don Quichotte de Flamingo', 'Charlotte Katakuri', 'Kaido'
+    ];
+    const KAISER_BOSSES = [
+      'Kaiser Shanks', 'Kaiser Blackbeard', 'Kaiser Big Mom', 'Kaiser Kaido (Hybrid)', 'Kaiser Whitebeard'
+    ];
+    const SIDE_QUESTS = [
+      { id: 'sq_guitar', title: '15 Min. gezielt Gitarre üben', desc: 'Riff, Technik oder Song-Part sauber üben', berry: 100, xp: 50, dmg: 60 },
+      { id: 'sq_clean', title: '10 Min. Wohnung / Küche klar Schiff', desc: 'Kurz aufräumen, Spüle oder Schreibtisch', berry: 80, xp: 40, dmg: 50 },
+      { id: 'sq_move', title: '15 Min. Dehnen / kurzes Workout', desc: 'Kurz rausgehen, Mobility oder paar Sätze', berry: 100, xp: 50, dmg: 60 },
+      { id: 'sq_study', title: '15 Min. Stoff wiederholen', desc: 'Vorlesungsnotizen durchgehen oder Karteikarten', berry: 100, xp: 60, dmg: 60 }
+    ];
+    const SHOP_ITEMS = [
+      { id: 'rl_anime', group: 'rl', title: '1 Folge Anime / 30 Min. YT', desc: 'Entspannt im Bett schauen – komplett verdient.', price: 300, landgangFree: true },
+      { id: 'rl_solo', group: 'rl', title: 'Guilt-Free Solo-Pass', desc: 'Bewusst & ohne schlechtes Gewissen.', price: 500, landgangFree: false },
+      { id: 'rl_binge', group: 'rl', title: 'Bett-Chill-Abend (2 Std.)', desc: 'Feierabend-Loot für Anime oder YouTube.', price: 900, landgangFree: true },
+      { id: 'rl_jam', group: 'rl', title: 'Freies Jammen (Gitarre)', desc: 'Einfach klimpern (Üben als Quest ist gratis + gibt ฿).', price: 250, landgangFree: true },
+      { id: 'rl_bar', group: 'rl', title: 'Mit Freunden in eine Bar', desc: 'Sozialer Abend – Vorschuss erlaubt.', price: 2000, landgangFree: true },
+      { id: 'rl_weed', group: 'rl', title: 'Bewusster Konsum (Kiffen)', desc: 'Kein Vorschuss möglich. Jede freie Woche gibt +10 % Clear-Mind-Haki.', price: 2500, noCredit: true, isClearMindItem: true },
+      { id: 'pw_shield', group: 'pw', title: 'Seestein-Schild (Streak-Freeze)', desc: 'Friert deine Routinen bei Krankheit/Stress ein.', price: 800 },
+      { id: 'pw_haki', group: 'pw', title: 'Haki-Boost (2x XP & Boss-DMG)', desc: 'Aktiviert für 2 Stunden doppelte Belohnung.', price: 500 },
+      { id: 'pw_buster', group: 'pw', title: 'Buster Call (-250 Boss-HP)', desc: 'Sofortiger massiver Schaden am Wochen-Boss.', price: 600 },
+      { id: 'pw_admiral', group: 'pw', title: 'Admiral-Theme (Dark-Orange)', desc: 'Schaltet den kontrastreichen Anime-Look frei.', price: 1500, oneTime: true }
+    ];
+    const PROJECT_TYPES = [
+      { id: 'Video', label: '🎬 Video', color: '#C85A53' },
+      { id: 'Foto', label: '📸 Foto', color: '#C28B37' },
+      { id: '3D', label: '🧊 3D', color: '#7E6FA8' },
+      { id: 'Uni', label: '🎓 Uni', color: '#4A7B9D' },
+      { id: 'Allgemein', label: '⚡ Allgemein', color: '#5A8F76' }
+    ];
+    const STUDY_PLAN_ITEMS = [
+      {
+        id: 'sp_wa',
+        title: 'Wissenschaftliches Arbeiten (Plakat)',
+        kind: 'Abgabe · Gruppe B',
+        deadline: '2027-01-17T23:59:00',
+        deadlineLabel: '17.01. (Gruppe B)',
+        color: '#C85A53',
+        status: 'Noch nicht begonnen – Gruppe zuerst informieren!',
+        material: 'DIN A2 PDF · Teamarbeit · Dateiname: [AB]_WA_WS26_...',
+        projectType: 'Uni',
+        pomoName: 'WA Plakat DIN A2',
+        tasks: [
+          { id: 'wa_1', label: 'Gruppe sofort anschreiben & Rollen verteilen' },
+          { id: 'wa_2', label: 'Grundlagen: Definition, Zweck & typische Poster-Elemente' },
+          { id: 'wa_3', label: 'Layout/Design: Richtlinien, gute Beispiele & typische Fehler' },
+          { id: 'wa_4', label: 'Visualisierung: Diagramme/Bilder, Textmenge (300–500 Wörter)' },
+          { id: 'wa_5', label: 'DIN-A2-PDF exportieren, Dateinamen prüfen & abgeben' }
+        ]
+      },
+      {
+        id: 'sp_design',
+        title: 'Design (Generatives Gestalten)',
+        kind: 'Abgabe · 100 Punkte',
+        deadline: '2027-01-21T23:59:00',
+        deadlineLabel: '21.01.',
+        color: '#7E6FA8',
+        status: 'Tokio & Fuji laufen bereits als Vorschau in TouchDesigner',
+        material: 'Keine bildgenerierende KI / kein KI-Upscaling! KI für Text/Code angeben',
+        projectType: '3D',
+        pomoName: 'Design TouchDesigner Booklet',
+        tasks: [
+          { id: 'des_1', label: 'Aufgabe 1 (15 P.): Noise-Test in der Cave schriftlich ausarbeiten' },
+          { id: 'des_2', label: 'TD-Netzwerke (20 P.): relative Pfade, Custom Parameters & Kommentare' },
+          { id: 'des_3', label: 'Alle Booklet-Bilder in voller Auflösung neu rendern' },
+          { id: 'des_4', label: 'Booklet (40 P.): 16 Seiten, 16×24 cm, Sequenz & Beschnitt prüfen' },
+          { id: 'des_5', label: 'Doku (25 P.): ~10 S., Screenshots, mind. 2 Fehlversuche & KI-Quellen' },
+          { id: 'des_6', label: 'Lauffähigkeitstest: Ordner kopieren & .toe auf anderem Pfad öffnen' }
+        ]
+      },
+      {
+        id: 'sp_kamera',
+        title: 'Kameratechnik (Semesterfilm)',
+        kind: 'Praxisprüfung · Gruppe',
+        deadline: '2027-01-22T18:00:00',
+        deadlineLabel: '22.01., 18:00 Uhr',
+        color: '#B88E44',
+        status: 'Rohschnitt & Musik stehen – Fokus jetzt auf SFX & Feinschnitt',
+        material: 'Max. 150 Sek. gesamt (dein Teil ~30 Sek.) · Ohne Dialoge',
+        projectType: 'Video',
+        pomoName: 'Semesterfilm SFX & Feinschnitt',
+        tasks: [
+          { id: 'kam_1', label: 'Genaue Schnitte & Timing auf Musik-Beats feinschleifen' },
+          { id: 'kam_2', label: 'SFX (Schwert, Schritte, Bauchknurren, Übergang Mensa) einbauen' },
+          { id: 'kam_3', label: 'Color Grading & Audio-Mix (Musikrechte prüfen!)' },
+          { id: 'kam_4', label: 'Eigenen Tätigkeitsbericht (Pflicht pro Person!) schreiben' },
+          { id: 'kam_5', label: 'Filmdatei + Storyboard (1× Team) + Tätigkeitsbericht abgeben' }
+        ]
+      },
+      {
+        id: 'sp_mathe',
+        title: 'Mathe',
+        kind: 'Klausur · Mit Übung machbar',
+        deadline: '2027-01-25T09:00:00',
+        deadlineLabel: '25.01.',
+        color: '#4A7B9D',
+        status: 'Nur mit aktivem Rechnen machbar · Mitternachtsformel nutzen',
+        material: 'Altklausuren vorhanden · 6 DIN-A4-Seiten Cheatsheet erlaubt',
+        projectType: 'Uni',
+        pomoName: 'Mathe Klausurvorbereitung',
+        cheatsheetPages: 6,
+        cheatsheetPrefix: 'cs_mathe_',
+        tasks: [
+          { id: 'mat_1', label: 'Themenblöcke & Übungsblätter strukturiert durchrechnen' },
+          { id: 'mat_2', label: '6-Seiten-Cheatsheet parallel mit konkreten Beispielen füllen' },
+          { id: 'mat_3', label: 'Altklausur 1 auf Zeit (nur mit 6-Seiten-Cheatsheet)' },
+          { id: 'mat_4', label: 'Altklausur 2 auf Zeit & Fehlerquellen ins Cheatsheet ergänzen' }
+        ]
+      },
+      {
+        id: 'sp_tg',
+        title: 'Technische Grundlagen',
+        kind: 'Klausur · Vorerfahrung',
+        deadline: '2027-01-28T09:00:00',
+        deadlineLabel: '28.01.',
+        color: '#5A8F76',
+        status: 'Vorerfahrung vorhanden – nicht unterschätzen, sauber anwenden',
+        material: 'Altklausuren vorhanden · Keine Hilfsmittel erlaubt',
+        projectType: 'Uni',
+        pomoName: 'Technische Grundlagen',
+        tasks: [
+          { id: 'tg_1', label: 'Alle Kernformeln & Konzepte aus dem Kopf abfragen (Active Recall)' },
+          { id: 'tg_2', label: 'Altklausuren komplett ohne Hilfsmittel durchrechnen' },
+          { id: 'tg_3', label: 'Rechen- & Flüchtigkeitsfehler am 26.–27.01. gezielt ausbügeln' }
+        ]
+      },
+      {
+        id: 'sp_info',
+        title: 'Informatik / Programmieren',
+        kind: 'Klausur · Sehr schwer',
+        deadline: '2027-02-02T09:00:00',
+        deadlineLabel: '02.02.',
+        color: '#C85A53',
+        status: 'Höchster Schwierigkeitsgrad – früh & regelmäßig starten!',
+        material: 'Nur Übungsblätter · Keine Hilfsmittel (Papier & Stift!)',
+        projectType: 'Uni',
+        pomoName: 'Informatik Code auf Papier',
+        tasks: [
+          { id: 'inf_1', label: 'Übungsblätter 1–3 komplett auf Papier lösen & Dry Run üben' },
+          { id: 'inf_2', label: 'Schleifen, Funktionen & typische Syntaxfehler auswendig beherrschen' },
+          { id: 'inf_3', label: 'Schwerste Aufgabentypen ohne IDE unter Zeitdruck simulieren' },
+          { id: 'inf_4', label: 'Vollgas-Block 29.01.–01.02. durchziehen' }
+        ]
+      },
+      {
+        id: 'sp_mm',
+        title: 'Medienmechanik',
+        kind: 'Klausur · Vorerfahrung',
+        deadline: '2027-02-08T09:00:00',
+        deadlineLabel: '08.02.',
+        color: '#568C94',
+        status: 'Vorerfahrung vorhanden – trotzdem konsequent rechnen',
+        material: 'Nur Übungsblätter · 2 DIN-A4-Seiten Cheatsheet erlaubt',
+        projectType: 'Uni',
+        pomoName: 'Medienmechanik',
+        cheatsheetPages: 2,
+        cheatsheetPrefix: 'cs_mm_',
+        tasks: [
+          { id: 'mm_1', label: 'Themen-Scan & relevante Übungsaufgaben filtern' },
+          { id: 'mm_2', label: 'Alle Übungsblätter Schritt für Schritt durchrechnen' },
+          { id: 'mm_3', label: '2-Seiten-Cheatsheet mit Skizzen & Rechenwegen finalisieren' },
+          { id: 'mm_4', label: 'Generalprobe am 07.02. (Aufgaben auf Zeit)' }
+        ]
+      }
+    ];
+    const STUDY_PLAN_PHASES = [
+      {
+        id: 'ph_1',
+        time: '27. Dez – 03. Jan',
+        title: 'Phase 1: WA anstoßen & Grundlagen legen',
+        note: '28.12., 31.12. & 01.01. sind komplett frei (~16–18 h)',
+        startIso: '2026-12-26',
+        endIso: '2027-01-03',
+        items: [
+          { id: 'ph1_1', label: 'WA-Gruppe sofort informieren & Aufgaben aufteilen' },
+          { id: 'ph1_2', label: 'Design: Tokio/Fuji-System sauber machen + Noise-Test-Text starten' },
+          { id: 'ph1_3', label: 'Kameratechnik: Ersten SFX-Block & Beats nachziehen' },
+          { id: 'ph1_4', label: 'Informatik: Erste Übungsblätter auf Papier · Mathe: Cheatsheet S. 1' }
+        ]
+      },
+      {
+        id: 'ph_2',
+        time: '04. Jan – 10. Jan',
+        title: 'Phase 2: Produktions- & Aufbauwoche',
+        note: 'Volle Woche (~20–24 h)',
+        startIso: '2027-01-04',
+        endIso: '2027-01-10',
+        items: [
+          { id: 'ph2_1', label: 'WA: DIN-A2-Poster zu ~80 % füllen' },
+          { id: 'ph2_2', label: 'Design: Finale Bilder rendern & 16-Seiten-Booklet aufbauen' },
+          { id: 'ph2_3', label: 'Kameratechnik: SFX & Feinschnitt größtenteils abschließen' },
+          { id: 'ph2_4', label: 'Informatik & Mathe: je 4 h fest + Mathe-Cheatsheet S. 2–3' }
+        ]
+      },
+      {
+        id: 'ph_3',
+        time: '11. Jan – 17. Jan',
+        title: 'Phase 3: WA-Abgabe & Design-Finish',
+        note: 'Ziel: Abgaben zu ~90 % abhaken (~20–24 h)',
+        startIso: '2027-01-11',
+        endIso: '2027-01-17',
+        items: [
+          { id: 'ph3_1', label: 'WA-Poster PDF prüfen, korrekt benennen & am 17.01. abgeben' },
+          { id: 'ph3_2', label: 'Design: Doku (~10 S.) + Booklet-Beschnitt finalisieren' },
+          { id: 'ph3_3', label: 'Kameratechnik: Tätigkeitsbericht schreiben & Export testen' },
+          { id: 'ph3_4', label: 'Mathe-Cheatsheet auf 5–6 Seiten · Informatik warmhalten' }
+        ]
+      },
+      {
+        id: 'ph_4',
+        time: '18. Jan – 25. Jan',
+        title: 'Phase 4: Design & Film abgeben → Mathe-Sprint',
+        note: 'Do 21.01. Design · Fr 22.01. Kamera · Mo 25.01. Mathe',
+        startIso: '2027-01-18',
+        endIso: '2027-01-25',
+        items: [
+          { id: 'ph4_1', label: 'Design: .toe-Ordner-Test auf anderem Pfad → Do 21.01. abgeben' },
+          { id: 'ph4_2', label: 'Kameratechnik: Film + Storyboard + Bericht → Fr 22.01., 18 Uhr' },
+          { id: 'ph4_3', label: 'Sa–So (23./24.01.): 2 Mathe-Altklausuren auf Zeit → Mo 25.01. Klausur' }
+        ]
+      },
+      {
+        id: 'ph_5',
+        time: '26. Jan – 08. Feb',
+        title: 'Phase 5: Reiner Klausuren-Fokus',
+        note: 'Do 28.01. TG · Di 02.02. Info · Mo 08.02. Medienmechanik',
+        startIso: '2027-01-26',
+        endIso: '2027-02-08',
+        items: [
+          { id: 'ph5_1', label: '26.–27.01.: TG-Altklausuren & Active Recall → Do 28.01. Klausur' },
+          { id: 'ph5_2', label: '29.01.–01.02.: Vollgas Informatik (Papier & Dry Runs) → Di 02.02.' },
+          { id: 'ph5_3', label: '03.–07.02.: Medienmechanik + 2-Seiten-Cheatsheet → Mo 08.02.' }
+        ]
+      }
+    ];
+    const STUDY_WEEK_TEMPLATE = [
+      { dayIdx: 1, day: 'Mo', time: '1,5–2 h', mode: 'Pomodoro 25/5', focus: 'Info/Mathe (FF-Meeting abends)' },
+      { dayIdx: 2, day: 'Di', time: '1,5 h + Sport', mode: 'Pomodoro 25/5', focus: 'Sport-Reset + Mathe-Cheatsheet' },
+      { dayIdx: 3, day: 'Mi', time: '2,5–3 h', mode: 'Deep Work', focus: 'Design / WA-Plakat' },
+      { dayIdx: 4, day: 'Do', time: '2,5–3 h', mode: 'Deep Work', focus: 'Kamera SFX + 1 Sprint Info' },
+      { dayIdx: 5, day: 'Fr', time: '2–2,5 h', mode: 'Pomodoro 50/10', focus: 'Informatik (Code auf Papier)' },
+      { dayIdx: 6, day: 'Sa', time: '4–5 h', mode: '2× Deep Work', focus: 'Großes Projekt + Mathe/MM' },
+      { dayIdx: 0, day: 'So', time: '4–5 h', mode: 'Active Recall', focus: 'Altklausuren + Wochen-Check' }
+    ];
+    const MODULE_RANKS = [
+      { key: 'info', label: 'Info / Prog', rank: 1, blockMin: 35, aliases: ['informatik', 'programmierung', 'code', 'python', 'java'] },
+      { key: 'math', label: 'Mathe', rank: 2, blockMin: 60, aliases: ['mathe', 'mathematik', 'cheatsheet'] },
+      { key: 'mm',   label: 'Medienmechanik', rank: 3, blockMin: 50, aliases: ['medienmechanik', 'mechanik'] },
+      { key: 'tg',   label: 'Tech. Grundlagen', rank: 4, blockMin: 25, aliases: ['technische grundlagen', 'tg'] }
     ];
 
     /* =========================================================================
@@ -7413,57 +7688,10 @@
     /* =========================================================================
        MARINE RPG-ENGINE, BERRY-SHOP, REGELWERK & KALENDER-SYNC
        ========================================================================= */
-    const MARINE_RANKS = [
-      { minXp: 0, title: 'Kajütenjunge' },
-      { minXp: 250, title: 'Matrose' },
-      { minXp: 600, title: 'Gefreiter' },
-      { minXp: 1050, title: 'Obergefreiter' },
-      { minXp: 1600, title: 'Unteroffizier' },
-      { minXp: 2250, title: 'Bootsmann' },
-      { minXp: 3000, title: 'Stabsbootsmann' },
-      { minXp: 3900, title: 'Fähnrich' },
-      { minXp: 4950, title: 'Leutnant zur See' },
-      { minXp: 6150, title: 'Oberleutnant' },
-      { minXp: 7500, title: 'Kapitänleutnant' },
-      { minXp: 9050, title: 'Korvettenkapitän' },
-      { minXp: 10800, title: 'Fregattenkapitän' },
-      { minXp: 12800, title: 'Kapitän' },
-      { minXp: 15100, title: 'Kommodore' },
-      { minXp: 17800, title: 'Konteradmiral' },
-      { minXp: 21000, title: 'Vizeadmiral' },
-      { minXp: 25000, title: 'Admiral' },
-      { minXp: 30000, title: 'Großadmiral' },
-      { minXp: 40000, title: 'Oberbefehlshaber' }
-    ];
 
-    const WEEKLY_BOSSES = [
-      'Buggy der Clown', 'Arlong', 'Sir Crocodile', 'Rob Lucci',
-      'Don Quichotte de Flamingo', 'Charlotte Katakuri', 'Kaido'
-    ];
 
-    const KAISER_BOSSES = [
-      'Kaiser Shanks', 'Kaiser Blackbeard', 'Kaiser Big Mom', 'Kaiser Kaido (Hybrid)', 'Kaiser Whitebeard'
-    ];
 
-    const SIDE_QUESTS = [
-      { id: 'sq_guitar', title: '15 Min. gezielt Gitarre üben', desc: 'Riff, Technik oder Song-Part sauber üben', berry: 100, xp: 50, dmg: 60 },
-      { id: 'sq_clean', title: '10 Min. Wohnung / Küche klar Schiff', desc: 'Kurz aufräumen, Spüle oder Schreibtisch', berry: 80, xp: 40, dmg: 50 },
-      { id: 'sq_move', title: '15 Min. Dehnen / kurzes Workout', desc: 'Kurz rausgehen, Mobility oder paar Sätze', berry: 100, xp: 50, dmg: 60 },
-      { id: 'sq_study', title: '15 Min. Stoff wiederholen', desc: 'Vorlesungsnotizen durchgehen oder Karteikarten', berry: 100, xp: 60, dmg: 60 }
-    ];
 
-    const SHOP_ITEMS = [
-      { id: 'rl_anime', group: 'rl', title: '1 Folge Anime / 30 Min. YT', desc: 'Entspannt im Bett schauen – komplett verdient.', price: 300, landgangFree: true },
-      { id: 'rl_solo', group: 'rl', title: 'Guilt-Free Solo-Pass', desc: 'Bewusst & ohne schlechtes Gewissen.', price: 500, landgangFree: false },
-      { id: 'rl_binge', group: 'rl', title: 'Bett-Chill-Abend (2 Std.)', desc: 'Feierabend-Loot für Anime oder YouTube.', price: 900, landgangFree: true },
-      { id: 'rl_jam', group: 'rl', title: 'Freies Jammen (Gitarre)', desc: 'Einfach klimpern (Üben als Quest ist gratis + gibt ฿).', price: 250, landgangFree: true },
-      { id: 'rl_bar', group: 'rl', title: 'Mit Freunden in eine Bar', desc: 'Sozialer Abend – Vorschuss erlaubt.', price: 2000, landgangFree: true },
-      { id: 'rl_weed', group: 'rl', title: 'Bewusster Konsum (Kiffen)', desc: 'Kein Vorschuss möglich. Jede freie Woche gibt +10 % Clear-Mind-Haki.', price: 2500, noCredit: true, isClearMindItem: true },
-      { id: 'pw_shield', group: 'pw', title: 'Seestein-Schild (Streak-Freeze)', desc: 'Friert deine Routinen bei Krankheit/Stress ein.', price: 800 },
-      { id: 'pw_haki', group: 'pw', title: 'Haki-Boost (2x XP & Boss-DMG)', desc: 'Aktiviert für 2 Stunden doppelte Belohnung.', price: 500 },
-      { id: 'pw_buster', group: 'pw', title: 'Buster Call (-250 Boss-HP)', desc: 'Sofortiger massiver Schaden am Wochen-Boss.', price: 600 },
-      { id: 'pw_admiral', group: 'pw', title: 'Admiral-Theme (Dark-Orange)', desc: 'Schaltet den kontrastreichen Anime-Look frei.', price: 1500, oneTime: true }
-    ];
 
     function getWeekKey() {
       const d = new Date();
@@ -8365,13 +8593,6 @@
     /* =========================================================================
        ZEIT-DASHBOARD ENGINE (PROJEKT-TRACKING, DURCHSCHNITTE & KALKULATION)
        ========================================================================= */
-    const PROJECT_TYPES = [
-      { id: 'Video', label: '🎬 Video', color: '#C85A53' },
-      { id: 'Foto', label: '📸 Foto', color: '#C28B37' },
-      { id: '3D', label: '🧊 3D', color: '#7E6FA8' },
-      { id: 'Uni', label: '🎓 Uni', color: '#4A7B9D' },
-      { id: 'Allgemein', label: '⚡ Allgemein', color: '#5A8F76' }
-    ];
 
     function normalizeProjectKey(name) {
       return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -9123,222 +9344,8 @@
     /* =========================================================================
        LERNPLAN-ENGINE (WS 2026/27 · GRUPPE B · ABGABEN, KLAUSUREN & CHEATSHEETS)
        ========================================================================= */
-    const STUDY_PLAN_ITEMS = [
-      {
-        id: 'sp_wa',
-        title: 'Wissenschaftliches Arbeiten (Plakat)',
-        kind: 'Abgabe · Gruppe B',
-        deadline: '2027-01-17T23:59:00',
-        deadlineLabel: '17.01. (Gruppe B)',
-        color: '#C85A53',
-        status: 'Noch nicht begonnen – Gruppe zuerst informieren!',
-        material: 'DIN A2 PDF · Teamarbeit · Dateiname: [AB]_WA_WS26_...',
-        projectType: 'Uni',
-        pomoName: 'WA Plakat DIN A2',
-        tasks: [
-          { id: 'wa_1', label: 'Gruppe sofort anschreiben & Rollen verteilen' },
-          { id: 'wa_2', label: 'Grundlagen: Definition, Zweck & typische Poster-Elemente' },
-          { id: 'wa_3', label: 'Layout/Design: Richtlinien, gute Beispiele & typische Fehler' },
-          { id: 'wa_4', label: 'Visualisierung: Diagramme/Bilder, Textmenge (300–500 Wörter)' },
-          { id: 'wa_5', label: 'DIN-A2-PDF exportieren, Dateinamen prüfen & abgeben' }
-        ]
-      },
-      {
-        id: 'sp_design',
-        title: 'Design (Generatives Gestalten)',
-        kind: 'Abgabe · 100 Punkte',
-        deadline: '2027-01-21T23:59:00',
-        deadlineLabel: '21.01.',
-        color: '#7E6FA8',
-        status: 'Tokio & Fuji laufen bereits als Vorschau in TouchDesigner',
-        material: 'Keine bildgenerierende KI / kein KI-Upscaling! KI für Text/Code angeben',
-        projectType: '3D',
-        pomoName: 'Design TouchDesigner Booklet',
-        tasks: [
-          { id: 'des_1', label: 'Aufgabe 1 (15 P.): Noise-Test in der Cave schriftlich ausarbeiten' },
-          { id: 'des_2', label: 'TD-Netzwerke (20 P.): relative Pfade, Custom Parameters & Kommentare' },
-          { id: 'des_3', label: 'Alle Booklet-Bilder in voller Auflösung neu rendern' },
-          { id: 'des_4', label: 'Booklet (40 P.): 16 Seiten, 16×24 cm, Sequenz & Beschnitt prüfen' },
-          { id: 'des_5', label: 'Doku (25 P.): ~10 S., Screenshots, mind. 2 Fehlversuche & KI-Quellen' },
-          { id: 'des_6', label: 'Lauffähigkeitstest: Ordner kopieren & .toe auf anderem Pfad öffnen' }
-        ]
-      },
-      {
-        id: 'sp_kamera',
-        title: 'Kameratechnik (Semesterfilm)',
-        kind: 'Praxisprüfung · Gruppe',
-        deadline: '2027-01-22T18:00:00',
-        deadlineLabel: '22.01., 18:00 Uhr',
-        color: '#B88E44',
-        status: 'Rohschnitt & Musik stehen – Fokus jetzt auf SFX & Feinschnitt',
-        material: 'Max. 150 Sek. gesamt (dein Teil ~30 Sek.) · Ohne Dialoge',
-        projectType: 'Video',
-        pomoName: 'Semesterfilm SFX & Feinschnitt',
-        tasks: [
-          { id: 'kam_1', label: 'Genaue Schnitte & Timing auf Musik-Beats feinschleifen' },
-          { id: 'kam_2', label: 'SFX (Schwert, Schritte, Bauchknurren, Übergang Mensa) einbauen' },
-          { id: 'kam_3', label: 'Color Grading & Audio-Mix (Musikrechte prüfen!)' },
-          { id: 'kam_4', label: 'Eigenen Tätigkeitsbericht (Pflicht pro Person!) schreiben' },
-          { id: 'kam_5', label: 'Filmdatei + Storyboard (1× Team) + Tätigkeitsbericht abgeben' }
-        ]
-      },
-      {
-        id: 'sp_mathe',
-        title: 'Mathe',
-        kind: 'Klausur · Mit Übung machbar',
-        deadline: '2027-01-25T09:00:00',
-        deadlineLabel: '25.01.',
-        color: '#4A7B9D',
-        status: 'Nur mit aktivem Rechnen machbar · Mitternachtsformel nutzen',
-        material: 'Altklausuren vorhanden · 6 DIN-A4-Seiten Cheatsheet erlaubt',
-        projectType: 'Uni',
-        pomoName: 'Mathe Klausurvorbereitung',
-        cheatsheetPages: 6,
-        cheatsheetPrefix: 'cs_mathe_',
-        tasks: [
-          { id: 'mat_1', label: 'Themenblöcke & Übungsblätter strukturiert durchrechnen' },
-          { id: 'mat_2', label: '6-Seiten-Cheatsheet parallel mit konkreten Beispielen füllen' },
-          { id: 'mat_3', label: 'Altklausur 1 auf Zeit (nur mit 6-Seiten-Cheatsheet)' },
-          { id: 'mat_4', label: 'Altklausur 2 auf Zeit & Fehlerquellen ins Cheatsheet ergänzen' }
-        ]
-      },
-      {
-        id: 'sp_tg',
-        title: 'Technische Grundlagen',
-        kind: 'Klausur · Vorerfahrung',
-        deadline: '2027-01-28T09:00:00',
-        deadlineLabel: '28.01.',
-        color: '#5A8F76',
-        status: 'Vorerfahrung vorhanden – nicht unterschätzen, sauber anwenden',
-        material: 'Altklausuren vorhanden · Keine Hilfsmittel erlaubt',
-        projectType: 'Uni',
-        pomoName: 'Technische Grundlagen',
-        tasks: [
-          { id: 'tg_1', label: 'Alle Kernformeln & Konzepte aus dem Kopf abfragen (Active Recall)' },
-          { id: 'tg_2', label: 'Altklausuren komplett ohne Hilfsmittel durchrechnen' },
-          { id: 'tg_3', label: 'Rechen- & Flüchtigkeitsfehler am 26.–27.01. gezielt ausbügeln' }
-        ]
-      },
-      {
-        id: 'sp_info',
-        title: 'Informatik / Programmieren',
-        kind: 'Klausur · Sehr schwer',
-        deadline: '2027-02-02T09:00:00',
-        deadlineLabel: '02.02.',
-        color: '#C85A53',
-        status: 'Höchster Schwierigkeitsgrad – früh & regelmäßig starten!',
-        material: 'Nur Übungsblätter · Keine Hilfsmittel (Papier & Stift!)',
-        projectType: 'Uni',
-        pomoName: 'Informatik Code auf Papier',
-        tasks: [
-          { id: 'inf_1', label: 'Übungsblätter 1–3 komplett auf Papier lösen & Dry Run üben' },
-          { id: 'inf_2', label: 'Schleifen, Funktionen & typische Syntaxfehler auswendig beherrschen' },
-          { id: 'inf_3', label: 'Schwerste Aufgabentypen ohne IDE unter Zeitdruck simulieren' },
-          { id: 'inf_4', label: 'Vollgas-Block 29.01.–01.02. durchziehen' }
-        ]
-      },
-      {
-        id: 'sp_mm',
-        title: 'Medienmechanik',
-        kind: 'Klausur · Vorerfahrung',
-        deadline: '2027-02-08T09:00:00',
-        deadlineLabel: '08.02.',
-        color: '#568C94',
-        status: 'Vorerfahrung vorhanden – trotzdem konsequent rechnen',
-        material: 'Nur Übungsblätter · 2 DIN-A4-Seiten Cheatsheet erlaubt',
-        projectType: 'Uni',
-        pomoName: 'Medienmechanik',
-        cheatsheetPages: 2,
-        cheatsheetPrefix: 'cs_mm_',
-        tasks: [
-          { id: 'mm_1', label: 'Themen-Scan & relevante Übungsaufgaben filtern' },
-          { id: 'mm_2', label: 'Alle Übungsblätter Schritt für Schritt durchrechnen' },
-          { id: 'mm_3', label: '2-Seiten-Cheatsheet mit Skizzen & Rechenwegen finalisieren' },
-          { id: 'mm_4', label: 'Generalprobe am 07.02. (Aufgaben auf Zeit)' }
-        ]
-      }
-    ];
 
-    const STUDY_PLAN_PHASES = [
-      {
-        id: 'ph_1',
-        time: '27. Dez – 03. Jan',
-        title: 'Phase 1: WA anstoßen & Grundlagen legen',
-        note: '28.12., 31.12. & 01.01. sind komplett frei (~16–18 h)',
-        startIso: '2026-12-26',
-        endIso: '2027-01-03',
-        items: [
-          { id: 'ph1_1', label: 'WA-Gruppe sofort informieren & Aufgaben aufteilen' },
-          { id: 'ph1_2', label: 'Design: Tokio/Fuji-System sauber machen + Noise-Test-Text starten' },
-          { id: 'ph1_3', label: 'Kameratechnik: Ersten SFX-Block & Beats nachziehen' },
-          { id: 'ph1_4', label: 'Informatik: Erste Übungsblätter auf Papier · Mathe: Cheatsheet S. 1' }
-        ]
-      },
-      {
-        id: 'ph_2',
-        time: '04. Jan – 10. Jan',
-        title: 'Phase 2: Produktions- & Aufbauwoche',
-        note: 'Volle Woche (~20–24 h)',
-        startIso: '2027-01-04',
-        endIso: '2027-01-10',
-        items: [
-          { id: 'ph2_1', label: 'WA: DIN-A2-Poster zu ~80 % füllen' },
-          { id: 'ph2_2', label: 'Design: Finale Bilder rendern & 16-Seiten-Booklet aufbauen' },
-          { id: 'ph2_3', label: 'Kameratechnik: SFX & Feinschnitt größtenteils abschließen' },
-          { id: 'ph2_4', label: 'Informatik & Mathe: je 4 h fest + Mathe-Cheatsheet S. 2–3' }
-        ]
-      },
-      {
-        id: 'ph_3',
-        time: '11. Jan – 17. Jan',
-        title: 'Phase 3: WA-Abgabe & Design-Finish',
-        note: 'Ziel: Abgaben zu ~90 % abhaken (~20–24 h)',
-        startIso: '2027-01-11',
-        endIso: '2027-01-17',
-        items: [
-          { id: 'ph3_1', label: 'WA-Poster PDF prüfen, korrekt benennen & am 17.01. abgeben' },
-          { id: 'ph3_2', label: 'Design: Doku (~10 S.) + Booklet-Beschnitt finalisieren' },
-          { id: 'ph3_3', label: 'Kameratechnik: Tätigkeitsbericht schreiben & Export testen' },
-          { id: 'ph3_4', label: 'Mathe-Cheatsheet auf 5–6 Seiten · Informatik warmhalten' }
-        ]
-      },
-      {
-        id: 'ph_4',
-        time: '18. Jan – 25. Jan',
-        title: 'Phase 4: Design & Film abgeben → Mathe-Sprint',
-        note: 'Do 21.01. Design · Fr 22.01. Kamera · Mo 25.01. Mathe',
-        startIso: '2027-01-18',
-        endIso: '2027-01-25',
-        items: [
-          { id: 'ph4_1', label: 'Design: .toe-Ordner-Test auf anderem Pfad → Do 21.01. abgeben' },
-          { id: 'ph4_2', label: 'Kameratechnik: Film + Storyboard + Bericht → Fr 22.01., 18 Uhr' },
-          { id: 'ph4_3', label: 'Sa–So (23./24.01.): 2 Mathe-Altklausuren auf Zeit → Mo 25.01. Klausur' }
-        ]
-      },
-      {
-        id: 'ph_5',
-        time: '26. Jan – 08. Feb',
-        title: 'Phase 5: Reiner Klausuren-Fokus',
-        note: 'Do 28.01. TG · Di 02.02. Info · Mo 08.02. Medienmechanik',
-        startIso: '2027-01-26',
-        endIso: '2027-02-08',
-        items: [
-          { id: 'ph5_1', label: '26.–27.01.: TG-Altklausuren & Active Recall → Do 28.01. Klausur' },
-          { id: 'ph5_2', label: '29.01.–01.02.: Vollgas Informatik (Papier & Dry Runs) → Di 02.02.' },
-          { id: 'ph5_3', label: '03.–07.02.: Medienmechanik + 2-Seiten-Cheatsheet → Mo 08.02.' }
-        ]
-      }
-    ];
 
-    const STUDY_WEEK_TEMPLATE = [
-      { dayIdx: 1, day: 'Mo', time: '1,5–2 h', mode: 'Pomodoro 25/5', focus: 'Info/Mathe (FF-Meeting abends)' },
-      { dayIdx: 2, day: 'Di', time: '1,5 h + Sport', mode: 'Pomodoro 25/5', focus: 'Sport-Reset + Mathe-Cheatsheet' },
-      { dayIdx: 3, day: 'Mi', time: '2,5–3 h', mode: 'Deep Work', focus: 'Design / WA-Plakat' },
-      { dayIdx: 4, day: 'Do', time: '2,5–3 h', mode: 'Deep Work', focus: 'Kamera SFX + 1 Sprint Info' },
-      { dayIdx: 5, day: 'Fr', time: '2–2,5 h', mode: 'Pomodoro 50/10', focus: 'Informatik (Code auf Papier)' },
-      { dayIdx: 6, day: 'Sa', time: '4–5 h', mode: '2× Deep Work', focus: 'Großes Projekt + Mathe/MM' },
-      { dayIdx: 0, day: 'So', time: '4–5 h', mode: 'Active Recall', focus: 'Altklausuren + Wochen-Check' }
-    ];
 
     function daysUntilIso(isoStr) {
       const target = new Date(isoStr).getTime();
@@ -9583,12 +9590,6 @@
     /* =========================================================================
        HEUTE-ASSISTENT: ABWÄGUNG (1. INFO, 2. MATHE, 3. MM, 4. TG) & WOCHEN-ENTWURF
        ========================================================================= */
-    const MODULE_RANKS = [
-      { key: 'info', label: 'Info / Prog', rank: 1, blockMin: 35, aliases: ['informatik', 'programmierung', 'code', 'python', 'java'] },
-      { key: 'math', label: 'Mathe', rank: 2, blockMin: 60, aliases: ['mathe', 'mathematik', 'cheatsheet'] },
-      { key: 'mm',   label: 'Medienmechanik', rank: 3, blockMin: 50, aliases: ['medienmechanik', 'mechanik'] },
-      { key: 'tg',   label: 'Tech. Grundlagen', rank: 4, blockMin: 25, aliases: ['technische grundlagen', 'tg'] }
-    ];
 
     function detectModuleRank(title) {
       const low = String(title || '').toLowerCase();
