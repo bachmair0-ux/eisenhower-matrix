@@ -1866,7 +1866,7 @@
       /* Native iOS Bottom Tab Bar mit Home-Indicator Safe-Area */
       .mobile-tabbar {
         display: grid;
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(5, 1fr);
         position: fixed;
         bottom: 0;
         left: 0;
@@ -2560,6 +2560,77 @@
       .sp-subject-grid { grid-template-columns: 1fr; }
       .sp-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    /* =========================================================================
+       15. HEUTE-ASSISTENT (STARTANSICHT, WIP-3, WARTET & WOCHEN-ENTWURF)
+       ========================================================================= */
+    .today-wrap { display: flex; flex-direction: column; gap: 14px; }
+    .today-hero {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .today-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .today-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .today-pick-row {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-app);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .today-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .today-week-col {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .today-slot-pill {
+      padding: 6px 7px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    @media (max-width: 960px) {
+      .today-grid { grid-template-columns: 1fr; }
+      .today-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
   </style>
 </head>
 <body>
@@ -2570,7 +2641,14 @@
     <div class="header-left">
       <span class="mobile-brand mobile-only">Fokus</span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
-        <button type="button" class="seg-btn active" data-view="kanban" role="tab" aria-selected="true">
+        <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
+          <span>✦ Heute</span>
+        </button>
+        <button type="button" class="seg-btn" data-view="studyplan" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Lernplan</span>
+        </button>
+        <button type="button" class="seg-btn" data-view="kanban" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
           <span>Kanban</span>
         </button>
@@ -2580,11 +2658,7 @@
         </button>
         <button type="button" class="seg-btn" data-view="dashboard" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-          <span>Dashboard</span>
-        </button>
-        <button type="button" class="seg-btn" data-view="studyplan" role="tab" aria-selected="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <span>Lernplan</span>
+          <span>Zeit</span>
         </button>
       </div>
     </div>
@@ -2722,9 +2796,6 @@
       </div>
 
       <div class="smart-bar">
-        <button id="btn-next-move" type="button" class="chip" style="border-color:var(--q2-accent); color:var(--q2-accent); font-weight:600;">
-          <span>⚡ Nächster Zug</span>
-        </button>
         <button type="button" class="chip" data-smart="focus">
           <span class="chip-dot" style="background: var(--q1-accent);"></span>
           <span>Fokus</span>
@@ -2814,6 +2885,9 @@
 
     <!-- Ansicht 3: Zeit-Dashboard -->
     <section id="dashboard-view" class="dash-wrap hidden" aria-label="Zeit-Dashboard"></section>
+
+    <!-- Ansicht 0: Heute-Assistent (Startansicht) -->
+    <section id="today-view" class="today-wrap" aria-label="Heute-Assistent"></section>
 
     <!-- Ansicht 4: Lernplan -->
     <section id="studyplan-view" class="sp-wrap hidden" aria-label="Lernplan"></section>
@@ -3347,13 +3421,13 @@
 
   <!-- Native iOS Bottom Tab Bar (nur iPhone <= 768px) -->
   <nav class="mobile-tabbar" aria-label="Hauptnavigation">
-    <button type="button" class="m-tab active" data-m-view="kanban">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
-      <span>Kanban</span>
+    <button type="button" class="m-tab active" data-m-view="today">
+      <span>✦</span>
+      <span>Heute</span>
     </button>
-    <button type="button" class="m-tab" data-m-view="matrix">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8"/></svg>
-      <span>Matrix</span>
+    <button type="button" class="m-tab" data-m-view="studyplan">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Lernplan</span>
     </button>
     <button type="button" class="m-tab accent-tab" id="m-tab-add" aria-label="Neue Aufgabe">
       <span class="m-tab-pill">
@@ -3361,13 +3435,9 @@
       </span>
       <span>Neu</span>
     </button>
-    <button type="button" class="m-tab" data-m-view="dashboard">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-      <span>Dashboard</span>
-    </button>
-    <button type="button" class="m-tab" data-m-view="studyplan">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-      <span>Plan</span>
+    <button type="button" class="m-tab" data-m-view="kanban">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
+      <span>Board</span>
     </button>
     <button type="button" class="m-tab" id="m-tab-account">
       <span style="position:relative; display:inline-flex;">
@@ -3587,7 +3657,9 @@
       alertedMap: {}, // { taskId: 'warn' | 'critical' }
       theme: 'light',
       soundEnabled: true,
-      view: 'kanban', // 'kanban' | 'matrix'
+      view: 'today', // 'today' | 'studyplan' | 'kanban' | 'matrix' | 'dashboard'
+      todayBudgetMin: 150, // 0 = Spontan/Frei, 60 = Wenig Zeit, 150 = Standard (2-3h), 240 = Vollgas
+      studyPhase: 'exam', // 'exam' | 'normal' | 'build'
       hideDoneInMatrix: false,
       search: '',
       smartView: null, // null | 'focus' | 'today_overdue' | 'rework'
@@ -3731,7 +3803,9 @@
           state.theme = (parsed.theme === 'dark' || parsed.theme === 'admiral') ? parsed.theme : 'light';
           state.rpg = parsed.rpg || null;
           state.soundEnabled = parsed.soundEnabled !== false;
-          state.view = (parsed.view === 'matrix' || parsed.view === 'dashboard' || parsed.view === 'studyplan') ? parsed.view : 'kanban';
+          state.view = (parsed.view === 'today' || parsed.view === 'matrix' || parsed.view === 'dashboard' || parsed.view === 'studyplan') ? parsed.view : 'today';
+          state.todayBudgetMin = typeof parsed.todayBudgetMin === 'number' ? parsed.todayBudgetMin : 150;
+          state.studyPhase = parsed.studyPhase || 'exam';
           state.studyPlanChecks = (parsed.studyPlanChecks && typeof parsed.studyPlanChecks === 'object') ? parsed.studyPlanChecks : {};
           state.sortBy = parsed.sortBy || 'manual';
           state.hideDoneInMatrix = Boolean(parsed.hideDoneInMatrix);
@@ -3763,6 +3837,8 @@
         theme: state.theme,
         soundEnabled: state.soundEnabled,
         view: state.view,
+        todayBudgetMin: state.todayBudgetMin,
+        studyPhase: state.studyPhase,
         sortBy: state.sortBy,
         hideDoneInMatrix: state.hideDoneInMatrix,
         studyPlanChecks: state.studyPlanChecks || {},
@@ -4770,6 +4846,11 @@
         task.subtasks.forEach(s => { s.completed = true; });
         rewardTaskCompletion(task, false);
       } else if (targetStatus === 'in_progress') {
+        const activeCount = state.tasks.filter(t => t.kanbanStatus === 'in_progress' && t.id !== taskId).length;
+        if (activeCount >= 3) {
+          showToast('WIP-Limit (3) voll: Schließe eine Aufgabe ab oder parke sie auf „Wartet“.', 'warn');
+          return;
+        }
         if (task.progress === 0) task.progress = 15;
         if (task.progress === 100) {
           task.progress = 85;
@@ -5324,7 +5405,7 @@
         }
       }
 
-      // Direkt-Fokus-Button auf offenen Aufgabenkarten
+      // Direkt-Fokus, Parken (Wartet) & Weg-B Kalender-Export (.ics mit UID)
       if (!isDone) {
         const focBtn = document.createElement('button');
         focBtn.type = 'button';
@@ -5336,6 +5417,36 @@
           pinTaskToPomo(task.id, 25, false);
         });
         right.append(focBtn);
+
+        const parkBtn = document.createElement('button');
+        parkBtn.type = 'button';
+        parkBtn.className = 'micro-action';
+        parkBtn.textContent = '⏳';
+        parkBtn.title = 'Auf „Wartet“ parken (auf Q4/Später & aus aktivem Fokus nehmen)';
+        parkBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          task.eisenhowerQuadrant = 'q4';
+          task.kanbanStatus = 'pending';
+          task.updatedAt = Date.now();
+          playSound('move');
+          persistState();
+          render();
+          showToast(`„${task.title}“ geparkt (Wartet/Später)`);
+        });
+        right.append(parkBtn);
+      }
+
+      if (task.deadline) {
+        const calBtn = document.createElement('button');
+        calBtn.type = 'button';
+        calBtn.className = 'micro-action';
+        calBtn.textContent = '📅';
+        calBtn.title = 'Als .ics mit Duplikat-ID in Apple Kalender öffnen';
+        calBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          exportTaskToAppleCalendarIcs(task);
+        });
+        right.append(calBtn);
       }
 
       // Nacharbeit anfordern-Button auf erledigten Karten im Kanban
@@ -5589,15 +5700,18 @@
         b.setAttribute('aria-selected', String(active));
       });
 
-      const titleMap = { kanban: 'Kanban-Board', matrix: 'Eisenhower-Matrix', dashboard: 'Zeit-Dashboard', studyplan: 'Lernplan' };
-      document.getElementById('view-title').textContent = titleMap[state.view] || 'Kanban-Board';
+      const titleMap = { today: 'Heute-Assistent', kanban: 'Kanban-Board', matrix: 'Eisenhower-Matrix', dashboard: 'Zeit-Dashboard', studyplan: 'Lernplan' };
+      document.getElementById('view-title').textContent = titleMap[state.view] || 'Heute-Assistent';
+      const activeWip = state.tasks.filter(t => t.kanbanStatus === 'in_progress').length;
       const openCount = state.tasks.filter(t => t.kanbanStatus !== 'done').length;
       const doneCount = state.tasks.length - openCount;
       document.getElementById('view-meta').textContent = state.view === 'dashboard'
         ? `${state.timeLogs.length} Sessions erfasst`
         : (state.view === 'studyplan'
           ? 'WS 2026/27 · Gruppe B'
-          : `${openCount} offen · ${doneCount} erledigt`);
+          : (state.view === 'today'
+            ? `WIP ${activeWip}/3 · ${openCount} offen`
+            : `${openCount} offen · ${doneCount} erledigt`));
 
       const recCountEl = document.getElementById('recurring-chip-count');
       if (recCountEl) {
@@ -5651,39 +5765,32 @@
       renderMobileScopeBar();
 
       // Views
+      const tdView = document.getElementById('today-view');
       const kbView = document.getElementById('kanban-view');
       const mxView = document.getElementById('matrix-view');
       const dbView = document.getElementById('dashboard-view');
       const spView = document.getElementById('studyplan-view');
       const qaBar = document.getElementById('quick-add-bar');
       const mScope = document.getElementById('mobile-scope-bar');
-      const hideBoardChrome = state.view === 'dashboard' || state.view === 'studyplan';
+      const hideBoardChrome = state.view === 'dashboard' || state.view === 'studyplan' || state.view === 'today';
       if (qaBar) qaBar.classList.toggle('hidden', hideBoardChrome);
-      if (mScope) mScope.classList.toggle('hidden', hideBoardChrome);
+      if (mScope) mScope.classList.toggle('hidden', hideBoardChrome || state.view === 'today');
 
-      if (state.view === 'kanban') {
+      [tdView, kbView, mxView, dbView, spView].forEach(el => { if (el) el.classList.add('hidden'); });
+      if (state.view === 'today') {
+        if (tdView) tdView.classList.remove('hidden');
+        renderTodayAssistant();
+      } else if (state.view === 'kanban') {
         kbView.classList.remove('hidden');
-        mxView.classList.add('hidden');
-        dbView.classList.add('hidden');
-        if (spView) spView.classList.add('hidden');
         renderKanban();
       } else if (state.view === 'matrix') {
-        kbView.classList.add('hidden');
         mxView.classList.remove('hidden');
-        dbView.classList.add('hidden');
-        if (spView) spView.classList.add('hidden');
         renderMatrix();
       } else if (state.view === 'studyplan') {
-        kbView.classList.add('hidden');
-        mxView.classList.add('hidden');
-        dbView.classList.add('hidden');
         if (spView) spView.classList.remove('hidden');
         renderStudyPlan();
       } else {
-        kbView.classList.add('hidden');
-        mxView.classList.add('hidden');
         dbView.classList.remove('hidden');
-        if (spView) spView.classList.add('hidden');
         renderDashboard();
       }
 
@@ -7781,11 +7888,46 @@
       showToast(`Eingelöst: ${item.title}`, 'success');
     }
 
+    function exportTaskToAppleCalendarIcs(task) {
+      const startTs = task.deadline || (Date.now() + 86400000);
+      const endTs = startTs + 60 * 60 * 1000;
+      const fmt = ts => new Date(ts).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+      const uidVal = `fokus-${task.id}@eisenhower-matrix.local`;
+      const desc = `${task.description || ''} [Fokus:${task.id}]`.trim().replace(/\r?\n/g, '\\n');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Fokus//AppleCalBridge//DE',
+        'BEGIN:VEVENT',
+        `UID:${uidVal}`,
+        `DTSTAMP:${fmt(Date.now())}`,
+        `DTSTART:${fmt(startTs)}`,
+        `DTEND:${fmt(endTs)}`,
+        `SUMMARY:${String(task.title || 'Abgabe').replace(/,/g, '\\,')}`,
+        `DESCRIPTION:${desc}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(task.title || 'abgabe').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`📅 .ics für „${task.title}“ erstellt (Duplikat-ID gesetzt)`, 'success');
+    }
+
     function parseIcsEvents(icsText) {
       const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
+      const ownIds = new Set(state.tasks.map(t => t.id));
       const events = [];
       const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
       for (const b of blocks) {
+        const uidMatch = b.match(/UID:([^\r\n]+)/);
+        if (uidMatch && uidMatch[1].includes('@eisenhower-matrix.local')) continue;
         const sumMatch = b.match(/SUMMARY(?:;[^:]*)?:([^\r\n]+)/);
         const dtMatch = b.match(/DTSTART(?:;[^:]*)?:(\d{8})(?:T(\d{4}))?/);
         if (!sumMatch || !dtMatch) continue;
@@ -7793,6 +7935,8 @@
         const dateIso = `${dStr.slice(0, 4)}-${dStr.slice(4, 6)}-${dStr.slice(6, 8)}`;
         const timeStr = dtMatch[2] ? `${dtMatch[2].slice(0, 2)}:${dtMatch[2].slice(2, 4)}` : 'Ganztägig';
         const cleanTitle = sumMatch[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim();
+        const tagMatch = cleanTitle.match(/\[Fokus:([^\]]+)\]/);
+        if (tagMatch && ownIds.has(tagMatch[1])) continue;
         events.push({ title: cleanTitle, date: dateIso, time: timeStr });
       }
       return events;
@@ -7813,12 +7957,12 @@
 
     function isUniCalendarEvent(title) {
       const t = String(title || '').toLowerCase();
-      const uniSignals = ['mt-1', 'tutorium', 'vorlesung', 'übung', 'praktikum', 'seminar', 'edv', 'klausur', 'prüfung'];
-      if (uniSignals.some(k => t.includes(k))) return true;
-      const uniCat = state.categories.find(c => c.id === 'cat_uni');
-      if (uniCat && Array.isArray(uniCat.keywords)) {
-        return uniCat.keywords.some(k => k && t.includes(k.toLowerCase()));
+      // Studio-/Projekt-/Abgabe-Fächer bekommen keinen 15-Min.-Nachbereitungs-Spam
+      if (['design', 'wissenschaftliches arbeiten', 'kameratechnik', 'film', 'plakat'].some(k => t.includes(k))) {
+        return false;
       }
+      const uniSignals = ['mt-1', 'tutorium', 'vorlesung', 'übung', 'praktikum', 'edv', 'klausur', 'prüfung'];
+      if (uniSignals.some(k => t.includes(k))) return true;
       return false;
     }
 
@@ -9413,6 +9557,259 @@
           if (pSel) pSel.value = btn.dataset.spType || 'Uni';
           setPomoDuration(25);
           document.getElementById('pomo-modal').classList.remove('hidden');
+        });
+      });
+    }
+
+    /* =========================================================================
+       HEUTE-ASSISTENT: ABWÄGUNG (1. INFO, 2. MATHE, 3. MM, 4. TG) & WOCHEN-ENTWURF
+       ========================================================================= */
+    const MODULE_RANKS = [
+      { key: 'info', label: 'Info / Prog', rank: 1, blockMin: 35, aliases: ['informatik', 'programmierung', 'code', 'python', 'java'] },
+      { key: 'math', label: 'Mathe', rank: 2, blockMin: 60, aliases: ['mathe', 'mathematik', 'cheatsheet'] },
+      { key: 'mm',   label: 'Medienmechanik', rank: 3, blockMin: 50, aliases: ['medienmechanik', 'mechanik'] },
+      { key: 'tg',   label: 'Tech. Grundlagen', rank: 4, blockMin: 25, aliases: ['technische grundlagen', 'tg'] }
+    ];
+
+    function detectModuleRank(title) {
+      const low = String(title || '').toLowerCase();
+      for (const m of MODULE_RANKS) {
+        if (m.aliases.some(a => low.includes(a))) return m;
+      }
+      return null;
+    }
+
+    function scoreTaskSmart(task, now = Date.now()) {
+      if (task.kanbanStatus === 'done') return -9999;
+      const mod = detectModuleRank(task.title);
+      const rankScore = mod ? (5 - mod.rank) * 28 : 0;
+      const phase = state.studyPhase || 'exam';
+      let dlScore = 0;
+      if (task.deadline) {
+        const dLeft = (task.deadline - now) / 86400000;
+        if (dLeft <= 0) dlScore = 450;
+        else if (dLeft <= 3) dlScore = 340 - dLeft * 20;
+        else if (dLeft <= 7) dlScore = 240 - dLeft * 12;
+        else if (dLeft <= 14) dlScore = 150 - dLeft * 5;
+        else dlScore = Math.max(0, 70 - dLeft);
+      }
+      const reworkBonus = task.kanbanStatus === 'rework' ? 85 : 0;
+      const activeBonus = task.kanbanStatus === 'in_progress' ? 55 : 0;
+      const isBiz = (task.categoryId === 'cat_business') || /business|akquise|kunde/i.test(task.title || '');
+      const bizPenalty = (phase === 'exam' && isBiz && now < new Date('2027-02-15T00:00:00').getTime()) ? -220 : 0;
+      return dlScore + rankScore + reworkBonus + activeBonus + bizPenalty;
+    }
+
+    function buildWeekDraft() {
+      const baseCap = Number(state.todayBudgetMin) || 150;
+      const days = [
+        { idx: 1, label: 'Mo', note: 'FastForest', mult: 0.7 },
+        { idx: 2, label: 'Di', note: 'Sport-Reset', mult: 0.75 },
+        { idx: 3, label: 'Mi', note: 'Deep Work', mult: 1.0 },
+        { idx: 4, label: 'Do', note: 'Deep Work', mult: 1.0 },
+        { idx: 5, label: 'Fr', note: 'Fokus', mult: 0.9 },
+        { idx: 6, label: 'Sa', note: 'Batch / Klausur', mult: 1.4 },
+        { idx: 0, label: 'So', note: 'Review', mult: 1.4 }
+      ];
+      const now = Date.now();
+      const openTasks = state.tasks
+        .filter(t => t.kanbanStatus !== 'done' && t.eisenhowerQuadrant !== 'q4')
+        .sort((a, b) => scoreTaskSmart(b, now) - scoreTaskSmart(a, now))
+        .slice(0, 14);
+
+      const cols = days.map(d => ({ ...d, capMin: Math.round(baseCap * d.mult), usedMin: 0, slots: [] }));
+      for (const t of openTasks) {
+        const mod = detectModuleRank(t.title);
+        const dur = mod ? mod.blockMin : 45;
+        for (const c of cols) {
+          if (c.usedMin + dur <= c.capMin) {
+            c.slots.push({ id: t.id, title: t.title, dur, modLabel: mod ? mod.label : 'Board' });
+            c.usedMin += dur;
+            break;
+          }
+        }
+      }
+      return cols;
+    }
+
+    function renderTodayAssistant() {
+      const root = document.getElementById('today-view');
+      if (!root) return;
+      const now = Date.now();
+      const todayKey = getLocalDateKey();
+      const todayIdx = new Date().getDay();
+      const todaysEvents = (state.rpg?.calendarEvents || []).filter(e => e.date === todayKey);
+
+      const inProgress = state.tasks.filter(t => t.kanbanStatus === 'in_progress');
+      const finishFirst = inProgress.sort((a, b) => scoreTaskSmart(b, now) - scoreTaskSmart(a, now))[0] || null;
+      const picks = state.tasks
+        .filter(t => t.kanbanStatus !== 'done' && t.eisenhowerQuadrant !== 'q4' && (!finishFirst || t.id !== finishFirst.id))
+        .sort((a, b) => scoreTaskSmart(b, now) - scoreTaskSmart(a, now))
+        .slice(0, 2);
+
+      const nextSp = STUDY_PLAN_ITEMS
+        .map(s => ({ ...s, days: daysUntilIso(s.deadline) }))
+        .filter(s => s.days >= 0)
+        .sort((a, b) => a.days - b.days)[0];
+
+      const weekCols = buildWeekDraft();
+      const phase = state.studyPhase || 'exam';
+
+      const heroTask = finishFirst || picks[0] || null;
+      const phaseLabel = phase === 'exam' ? 'Prüfungsphase' : (phase === 'build' ? 'Aufbau' : 'Semester');
+      root.innerHTML = `
+        <section class="today-hero">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:11px; font-weight:600; color:var(--q2-accent); text-transform:uppercase; letter-spacing:0.04em;">
+              Nächster Zug · ${esc(phaseLabel)}${nextSp ? ` · ${esc(nextSp.title.split(' (')[0])} in ${nextSp.days}d` : ''}
+            </div>
+            ${heroTask ? `
+              <div style="font-size:18px; font-weight:700; color:var(--text-primary); margin-top:3px;">${esc(heroTask.title)}</div>
+              <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Sofort startklar – kein Setup nötig.</div>
+            ` : `
+              <div style="font-size:18px; font-weight:700; color:var(--text-primary); margin-top:3px;">Alles erledigt für heute</div>
+            `}
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            ${heroTask ? `<button type="button" class="btn-primary" style="height:36px; padding:0 16px; font-size:13px;" data-tpomo="${heroTask.id}">▶ Fokus starten</button>` : ''}
+            <div class="segmented" role="group" aria-label="Tages-Tempo">
+              <button type="button" class="seg-btn${state.todayBudgetMin === 60 ? ' active' : ''}" data-tbud="60">Kurz</button>
+              <button type="button" class="seg-btn${state.todayBudgetMin === 150 ? ' active' : ''}" data-tbud="150">2,5h</button>
+              <button type="button" class="seg-btn${state.todayBudgetMin === 0 ? ' active' : ''}" data-tbud="0">Frei</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="today-grid">
+          <div class="today-card">
+            <div class="dash-card-title">
+              <span>🎯 Fokus heute (max. 3 aktive Slots)</span>
+              <span class="tabular" style="font-size:11px; color:var(--text-secondary);">WIP ${inProgress.length}/3</span>
+            </div>
+
+            ${state.todayBudgetMin === 0 ? `
+              <div class="empty-state" style="min-height:96px;">
+                <span>Spontan / Frei aktiv – kein Druck.</span>
+                <button type="button" class="reset-link" data-tbud="150">Doch 2,5h Fokus planen</button>
+              </div>
+            ` : `
+              ${finishFirst ? `
+                <div class="today-pick-row" style="border-left:3px solid var(--st-progress);">
+                  <div style="min-width:0;">
+                    <div style="font-size:10px; font-weight:700; color:var(--st-progress); text-transform:uppercase;">Erst fertigmachen · Finisher-Bonus</div>
+                    <div style="font-size:14px; font-weight:600; margin-top:2px;">${esc(finishFirst.title)}</div>
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${finishFirst.progress}% erledigt</div>
+                  </div>
+                  <div style="display:flex; gap:5px; flex-shrink:0;">
+                    <button type="button" class="btn-primary" style="height:28px; font-size:11px;" data-tpomo="${finishFirst.id}">▶ Fokus</button>
+                    <button type="button" class="micro-action" data-tpark="${finishFirst.id}" title="Auf Wartet parken">⏳</button>
+                  </div>
+                </div>
+              ` : ''}
+              ${picks.map(t => {
+                const mod = detectModuleRank(t.title);
+                return `
+                  <div class="today-pick-row">
+                    <div style="min-width:0;">
+                      <div style="font-size:10px; font-weight:600; color:var(--q2-accent);">${esc(mod ? `${mod.label} · ~${mod.blockMin} Min.` : 'Empfohlen')}</div>
+                      <div style="font-size:13px; font-weight:600; margin-top:2px;">${esc(t.title)}</div>
+                    </div>
+                    <div style="display:flex; gap:5px; flex-shrink:0;">
+                      <button type="button" class="micro-action" data-tstart="${t.id}">▶ Start</button>
+                      ${t.deadline ? `<button type="button" class="micro-action" data-tcal="${t.id}" title="In Apple Kalender">📅</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            `}
+          </div>
+
+          <div class="today-card">
+            <div class="dash-card-title">
+              <span>📅 Heute im Kalender</span>
+              <button type="button" class="reset-link" id="today-open-plan">Zum Lernplan →</button>
+            </div>
+            ${todaysEvents.length === 0
+              ? `<div class="empty-state" style="min-height:80px;">Heute keine Kalender-Termine geladen</div>`
+              : todaysEvents.map(e => `<div class="cal-pill uni">📅 ${esc(e.time)} · ${esc(e.title)}</div>`).join('')}
+          </div>
+        </div>
+
+        <div class="today-card">
+          <div class="dash-card-title">
+            <span>🗓 Editierbarer Wochen-Entwurf (Mo–So)</span>
+            <span style="font-size:11px; color:var(--text-secondary);">Respektiert FastForest (Mo) &amp; Sport (Di)</span>
+          </div>
+          <div class="today-week-grid">
+            ${weekCols.map(c => `
+              <div class="today-week-col${c.idx === todayIdx ? ' today' : ''}">
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>${c.label}${c.idx === todayIdx ? ' · Heute' : ''}</span>
+                  <span class="tabular" style="color:var(--text-secondary);">${c.usedMin}/${c.capMin}m</span>
+                </div>
+                <div style="font-size:10px; color:var(--text-tertiary);">${esc(c.note)}</div>
+                ${c.slots.length === 0
+                  ? `<div style="color:var(--text-tertiary); font-style:italic;">Frei</div>`
+                  : c.slots.map(s => `
+                    <div class="today-slot-pill">
+                      <div style="font-weight:600; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(s.title)}</div>
+                      <div style="font-size:10px; color:var(--text-secondary);">${esc(s.modLabel)} · ${s.dur}m</div>
+                    </div>
+                  `).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-tbud]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.todayBudgetMin = Number(b.dataset.tbud);
+          persistState(false);
+          renderTodayAssistant();
+        });
+      });
+      const pSel = document.getElementById('today-phase-select');
+      if (pSel) {
+        pSel.addEventListener('change', () => {
+          state.studyPhase = pSel.value;
+          persistState(false);
+          renderTodayAssistant();
+        });
+      }
+      const goPlan = document.getElementById('today-open-plan');
+      if (goPlan) goPlan.addEventListener('click', () => { state.view = 'studyplan'; render(); });
+      root.querySelectorAll('[data-tpomo]').forEach(b => {
+        b.addEventListener('click', () => pinTaskToPomo(b.dataset.tpomo, 25, true));
+      });
+      root.querySelectorAll('[data-tstart]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.tstart;
+          const activeCount = state.tasks.filter(t => t.kanbanStatus === 'in_progress' && t.id !== id).length;
+          if (activeCount >= 3) {
+            showToast('WIP-Limit (3) voll: Parke erst eine Aufgabe auf „Wartet“.', 'warn');
+            return;
+          }
+          moveTaskToKanbanColumn(id, 'in_progress');
+          pinTaskToPomo(id, 25, false);
+        });
+      });
+      root.querySelectorAll('[data-tpark]').forEach(b => {
+        b.addEventListener('click', () => {
+          const t = state.tasks.find(x => x.id === b.dataset.tpark);
+          if (!t) return;
+          t.eisenhowerQuadrant = 'q4';
+          t.kanbanStatus = 'pending';
+          t.updatedAt = Date.now();
+          persistState();
+          render();
+          showToast(`„${t.title}“ geparkt`);
+        });
+      });
+      root.querySelectorAll('[data-tcal]').forEach(b => {
+        b.addEventListener('click', () => {
+          const t = state.tasks.find(x => x.id === b.dataset.tcal);
+          if (t) exportTaskToAppleCalendarIcs(t);
         });
       });
     }
