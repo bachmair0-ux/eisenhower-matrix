@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.6</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.7</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.6</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.7</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3471,7 +3471,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.6';
+    const APP_VERSION = 'v7.7';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -3818,6 +3818,12 @@
       { key: 'mm',   label: 'Medienmechanik', rank: 3, blockMin: 50, aliases: ['medienmechanik', 'mechanik'] },
       { key: 'tg',   label: 'Tech. Grundlagen', rank: 4, blockMin: 25, aliases: ['technische grundlagen', 'tg'] }
     ];
+    const DEFAULT_DURATION_PROFILES = {
+      uni:     { id: 'uni',     label: '🎓 Uni',         minMin: 30,  avgMin: 60 },
+      work:    { id: 'work',    label: '💼 Arbeit',      minMin: 30,  avgMin: 75 },
+      video:   { id: 'video',   label: '🎬 Videoschnitt', minMin: 120, avgMin: 180 },
+      private: { id: 'private', label: '🏡 Privates',    minMin: 15,  avgMin: 45 }
+    };
 
     /* =========================================================================
        STARTDATEN (5 REALISTISCHE BEISPIELAUFGABEN)
@@ -3955,7 +3961,8 @@
       pendingNfcTrigger: null,
       subtaskExpandOverrides: {}, // { taskId: true | false }
       deletedIds: {}, // { itemId: deletedTimestamp }
-      localUpdatedAt: 0
+      localUpdatedAt: 0,
+      durationProfiles: null
     };
 
     // Firebase Runtime & Auto-Sync Guard
@@ -4089,6 +4096,9 @@
           state.deletedIds = pruneDeletedIds(parsed.deletedIds);
           state.localUpdatedAt = typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0;
           hasUnsyncedChanges = Boolean(parsed.hasUnsyncedChanges);
+          if (parsed.durationProfiles && typeof parsed.durationProfiles === 'object') {
+            state.durationProfiles = parsed.durationProfiles;
+          }
           return;
         }
       } catch (_) {}
@@ -4120,6 +4130,7 @@
         hideDoneInMatrix: state.hideDoneInMatrix,
         studyPlanChecks: state.studyPlanChecks || {},
         rpg: state.rpg,
+        durationProfiles: getDurationProfiles(),
         updatedAt: ts,
         hasUnsyncedChanges
       };
@@ -4304,6 +4315,9 @@
         state.studyPlanChecks = { ...(data.studyPlanChecks || {}), ...(state.studyPlanChecks || {}) };
       }
       state.pendingNfcTrigger = null;
+      if (data.durationProfiles && typeof data.durationProfiles === 'object' && !localIsNewer) {
+        state.durationProfiles = data.durationProfiles;
+      }
       state.localUpdatedAt = Math.max(state.localUpdatedAt || 0, remoteUpdatedAt);
     }
 
@@ -4324,6 +4338,7 @@
           theme: payload.theme,
           studyPlanChecks: payload.studyPlanChecks || {},
           rpg: payload.rpg,
+          durationProfiles: payload.durationProfiles || getDurationProfiles(),
           updatedAt: payload.updatedAt
         }, { merge: true });
         hasUnsyncedChanges = false;
@@ -9620,6 +9635,152 @@
       return dlScore + rankScore + reworkBonus + activeBonus + bizPenalty;
     }
 
+    function getDurationProfiles() {
+      const merged = {};
+      for (const [k, def] of Object.entries(DEFAULT_DURATION_PROFILES)) {
+        const cur = (state.durationProfiles && state.durationProfiles[k]) || {};
+        const minMin = Math.max(5, Number(cur.minMin) || def.minMin);
+        const avgMin = Math.max(minMin, Number(cur.avgMin) || def.avgMin);
+        merged[k] = { id: k, label: def.label, minMin, avgMin };
+      }
+      return merged;
+    }
+
+    function classifyTaskProfileKey(task) {
+      const txt = `${task.title || ''} ${task.description || ''}`.toLowerCase();
+      if (/(video|schnitt|davinci|resolve|color|grading|reel|aftermovie|film|clip|premiere|sfx)/i.test(txt)) return 'video';
+      const cat = getCategory(task.categoryId);
+      if (task.categoryId === 'cat_uni' || (cat && /uni|stud/i.test(cat.name)) || /(klausur|vorlesung|tutorium|skript|mathe|informatik|medienmechanik|abgabe)/i.test(txt)) return 'uni';
+      if (/(werkstudent|arbeit|meeting|kunde|projekt|report|präsentation|verein|vorstand|fastforest)/i.test(txt)) return 'work';
+      return 'private';
+    }
+
+    function computeMedian(nums) {
+      if (!nums.length) return 0;
+      const s = [...nums].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
+    }
+
+    function estimateTaskDuration(task) {
+      const profiles = getDurationProfiles();
+      const key = classifyTaskProfileKey(task);
+      const prof = profiles[key] || profiles.private;
+      const logs = Array.isArray(state.timeLogs) ? state.timeLogs : [];
+
+      const taskKey = normalizeProjectKey(task.title);
+      const tokens = taskKey.split(/\s+/).filter(w => w.length >= 4 && !STOPWORDS.has(w));
+      const matched = logs.filter(l => {
+        if (l.taskId && l.taskId === task.id) return true;
+        const lk = normalizeProjectKey(l.project);
+        if (taskKey && lk === taskKey) return true;
+        if (tokens.some(tok => lk.includes(tok))) return true;
+        return detectProjectType(l.project, l.categoryId) === (key === 'video' ? 'Video' : key === 'uni' ? 'Uni' : 'Allgemein');
+      });
+
+      const durations = matched.map(l => Number(l.minutes) || 0).filter(m => m > 0);
+      const count = durations.length;
+      const baseAvg = prof.avgMin;
+
+      let estimated = baseAvg;
+      let source = `Profil ${prof.label.replace(/^[^ ]+\s/, '')}`;
+
+      if (count >= 3) {
+        const med = computeMedian(durations);
+        const weight = Math.min(0.85, 0.55 + (count - 3) * 0.06);
+        estimated = Math.round(med * weight + baseAvg * (1 - weight));
+        source = `gelernt (${count} Sessions, Median ${med}m)`;
+      } else if (count > 0) {
+        const med = computeMedian(durations);
+        estimated = Math.round(med * 0.35 + baseAvg * 0.65);
+        source = `${prof.label.replace(/^[^ ]+\s/, '')} + ${count}x Log`;
+      }
+
+      estimated = Math.max(prof.minMin, estimated);
+      return {
+        profileKey: key,
+        profileLabel: prof.label,
+        minMin: prof.minMin,
+        avgMin: prof.avgMin,
+        estimatedMin: estimated,
+        sessionCount: count,
+        source
+      };
+    }
+
+    function openDurationProfilesModal() {
+      const profiles = getDurationProfiles();
+      const existing = document.getElementById('duration-profiles-modal');
+      if (existing) existing.remove();
+
+      const rowsHtml = Object.values(profiles).map(p => `
+        <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-app); display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:13px; font-weight:600;">${esc(p.label)}</div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="dp-min-${p.id}">Minimum (Min.)</label>
+              <input id="dp-min-${p.id}" class="field-input tabular" type="number" min="5" max="1440" step="5" value="${p.minMin}" />
+            </div>
+            <div>
+              <label class="field-label" for="dp-avg-${p.id}">Durchschnitt (Min.)</label>
+              <input id="dp-avg-${p.id}" class="field-input tabular" type="number" min="5" max="1440" step="5" value="${p.avgMin}" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const modal = document.createElement('div');
+      modal.id = 'duration-profiles-modal';
+      modal.className = 'modal-backdrop';
+      modal.innerHTML = `
+        <div class="modal-panel" style="max-width:460px;">
+          <div class="modal-header">
+            <h2 class="modal-title">⏱ Dauer-Profile &amp; Lern-Algorithmus</h2>
+            <button id="dp-close" class="icon-btn icon-only" type="button" aria-label="Schließen">×</button>
+          </div>
+          <div class="modal-body" style="gap:10px;">
+            <p style="font-size:12px; color:var(--text-secondary);">
+              Legt Mindest- und Durchschnittswerte fest. Ab 3 passenden Fokus-Sessions mischt der Algorithmus den Median deiner Zeiten ein (nie unter Minimum).
+            </p>
+            ${rowsHtml}
+          </div>
+          <div class="modal-footer">
+            <button id="dp-reset" type="button" class="btn-ghost">Standard</button>
+            <div style="display:flex; gap:8px;">
+              <button id="dp-cancel" type="button" class="btn-ghost">Abbrechen</button>
+              <button id="dp-save" type="button" class="btn-primary" style="height:32px; padding:0 16px;">Speichern</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const close = () => modal.remove();
+      modal.addEventListener('click', e => { if (e.target === modal) close(); });
+      document.getElementById('dp-close').addEventListener('click', close);
+      document.getElementById('dp-cancel').addEventListener('click', close);
+      document.getElementById('dp-reset').addEventListener('click', () => {
+        state.durationProfiles = structuredClone(DEFAULT_DURATION_PROFILES);
+        persistState();
+        render();
+        openDurationProfilesModal();
+        showToast('Dauer-Profile auf Standard zurückgesetzt');
+      });
+      document.getElementById('dp-save').addEventListener('click', () => {
+        const next = {};
+        for (const k of Object.keys(DEFAULT_DURATION_PROFILES)) {
+          const minV = Math.max(5, parseInt(document.getElementById(`dp-min-${k}`).value, 10) || DEFAULT_DURATION_PROFILES[k].minMin);
+          const avgV = Math.max(minV, parseInt(document.getElementById(`dp-avg-${k}`).value, 10) || DEFAULT_DURATION_PROFILES[k].avgMin);
+          next[k] = { id: k, label: DEFAULT_DURATION_PROFILES[k].label, minMin: minV, avgMin: avgV };
+        }
+        state.durationProfiles = next;
+        persistState();
+        render();
+        close();
+        showToast('✓ Dauer-Profile gespeichert', 'success');
+      });
+    }
+
     function buildWeekDraft() {
       const baseCap = Number(state.todayBudgetMin) || 150;
       const days = [
@@ -9640,10 +9801,11 @@
       const cols = days.map(d => ({ ...d, capMin: Math.round(baseCap * d.mult), usedMin: 0, slots: [] }));
       for (const t of openTasks) {
         const mod = detectModuleRank(t.title);
-        const dur = mod ? mod.blockMin : 45;
+        const est = estimateTaskDuration(t);
+        const dur = est.estimatedMin;
         for (const c of cols) {
           if (c.usedMin + dur <= c.capMin) {
-            c.slots.push({ id: t.id, title: t.title, dur, modLabel: mod ? mod.label : 'Board' });
+            c.slots.push({ id: t.id, title: t.title, dur, modLabel: mod ? mod.label : est.profileLabel.replace(/^[^ ]+\s/, '') });
             c.usedMin += dur;
             break;
           }
@@ -9697,6 +9859,7 @@
               <button type="button" class="seg-btn${state.todayBudgetMin === 150 ? ' active' : ''}" data-tbud="150">2,5h</button>
               <button type="button" class="seg-btn${state.todayBudgetMin === 0 ? ' active' : ''}" data-tbud="0">Frei</button>
             </div>
+            <button type="button" class="icon-btn" id="btn-open-duration-profiles" title="Dauer-Profile &amp; Lern-Algorithmus">⏱ Profile</button>
           </div>
         </section>
 
@@ -9782,6 +9945,8 @@
         </div>
       `;
 
+      const dpBtn = document.getElementById('btn-open-duration-profiles');
+      if (dpBtn) dpBtn.addEventListener('click', openDurationProfilesModal);
       root.querySelectorAll('[data-tbud]').forEach(b => {
         b.addEventListener('click', () => {
           state.todayBudgetMin = Number(b.dataset.tbud);
