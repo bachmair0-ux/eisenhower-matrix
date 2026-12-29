@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.8</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.9</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.8</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.9</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3232,6 +3232,13 @@
               <input id="input-import-backup" type="file" accept=".json,application/json" class="hidden" />
             </label>
           </div>
+        </div>
+        <div style="padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div class="pop-section-label" style="margin-bottom:0;">Auth-Diagnose</div>
+            <button id="btn-refresh-auth-diag" type="button" class="reset-link" style="font-size:11px;">Aktualisieren</button>
+          </div>
+          <div id="auth-diag-box" class="tabular" style="padding:10px; border-radius:10px; background:var(--bg-app); border:1px solid var(--border); font-size:11px; color:var(--text-secondary); line-height:1.5;">Wird geladen…</div>
         </div>
       </div>
     </div>
@@ -3471,7 +3478,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.8';
+    const APP_VERSION = 'v7.9';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -3976,6 +3983,58 @@
     let hasCompletedInitialCloudSync = false;
     let hasUnsyncedChanges = false;
     let lastCloudSyncAt = 0;
+    const authDiag = {
+      persistenceMode: 'pending',
+      authStateEvents: 0,
+      lastEventAt: 0,
+      lastUserUid: null,
+      lastInitError: null,
+      idbAvailable: null
+    };
+
+    async function refreshAuthDiagnostics() {
+      const box = document.getElementById('auth-diag-box');
+      if (!box) return;
+      let idbStatus = 'unbekannt';
+      let firebaseIdbKeys = [];
+      try {
+        if (typeof indexedDB !== 'undefined' && typeof indexedDB.databases === 'function') {
+          const dbs = await indexedDB.databases();
+          const names = (dbs || []).map(d => d && d.name).filter(Boolean);
+          idbStatus = names.length ? `${names.length} DBs` : '0 DBs';
+          firebaseIdbKeys = names.filter(n => /firebase/i.test(n));
+        } else if (typeof indexedDB !== 'undefined') {
+          idbStatus = 'vorhanden (ohne databases())';
+        } else {
+          idbStatus = 'nicht verfügbar';
+        }
+      } catch (e) {
+        idbStatus = `Fehler (${e && e.message ? e.message : 'IDB'})`;
+      }
+      authDiag.idbAvailable = idbStatus;
+
+      let lsKeys = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && /firebase/i.test(k)) lsKeys.push(k);
+        }
+      } catch (_) {}
+
+      const originStr = window.location.origin || 'unbekannt';
+      const protoStr = window.location.protocol || '';
+      const lastEv = authDiag.lastEventAt
+        ? new Date(authDiag.lastEventAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : '–';
+
+      box.innerHTML = `
+        <div>Origin: <strong>${esc(originStr)}</strong> (${esc(protoStr)})</div>
+        <div>Persistenz: <strong>${esc(authDiag.persistenceMode)}</strong> · IndexedDB: <strong>${esc(idbStatus)}</strong></div>
+        <div>Auth-Events: <strong>${authDiag.authStateEvents}</strong> (letztes: ${esc(lastEv)}) · UID: <strong>${esc(authDiag.lastUserUid || 'null')}</strong></div>
+        <div>Firebase-IDB: <strong>${esc(firebaseIdbKeys.join(', ') || 'keine')}</strong> · LS-Keys: <strong>${esc(String(lsKeys.length))}</strong></div>
+        ${authDiag.lastInitError ? `<div style="color:var(--q1-accent);">Init-Fehler: ${esc(authDiag.lastInitError)}</div>` : ''}
+      `;
+    }
 
     /* =========================================================================
        PERSISTENZ, SMART-MERGE & AUTOMATISCHE SICHERUNG (LOCALSTORAGE + FIREBASE)
@@ -6913,12 +6972,16 @@
     function openAccountModal() {
       updateAccountModalUI(currentUser);
       renderAutoSnapshotsList();
+      refreshAuthDiagnostics();
       document.getElementById('account-modal').classList.remove('hidden');
     }
 
     document.getElementById('btn-account').addEventListener('click', openAccountModal);
     document.getElementById('account-modal-close').addEventListener('click', () => {
       document.getElementById('account-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-refresh-auth-diag').addEventListener('click', () => {
+      refreshAuthDiagnostics();
     });
 
     function updateAccountModalUI(user) {
@@ -7005,11 +7068,14 @@
         db = getFirestore(app);
         try {
           await setPersistence(auth, indexedDBLocalPersistence);
+          authDiag.persistenceMode = 'indexedDBLocalPersistence';
         } catch (_) {
           try {
             await setPersistence(auth, browserLocalPersistence);
+            authDiag.persistenceMode = 'browserLocalPersistence';
           } catch (persistErr) {
             console.warn('Auth-Persistenz eingeschränkt, nutze Speicher-Fallback:', persistErr);
+            authDiag.persistenceMode = 'inMemoryPersistence (Fallback)';
             try { await setPersistence(auth, inMemoryPersistence); } catch (__) {}
             if (typeof showToast === 'function') {
               showToast('Browser-Speicher blockiert dauerhaften Login – nach Reload ggf. neu anmelden', 'warn');
@@ -7019,7 +7085,11 @@
         await auth.authStateReady();
 
         onAuthStateChanged(auth, async user => {
+          authDiag.authStateEvents += 1;
+          authDiag.lastEventAt = Date.now();
+          authDiag.lastUserUid = user ? user.uid : null;
           currentUser = user && !user.isAnonymous ? user : null;
+          refreshAuthDiagnostics();
           hasCompletedInitialCloudSync = false;
           updateAccountModalUI(currentUser);
 
@@ -7063,6 +7133,8 @@
         });
       } catch (err) {
         window.__fokusAuthError = err || new Error('Init error');
+        authDiag.lastInitError = (err && (err.code || err.message)) || 'Init error';
+        refreshAuthDiagnostics();
         console.warn('Cloud-Sync im Offline-/Lokalmodus:', err);
       }
     }
