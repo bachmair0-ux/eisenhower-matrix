@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.2</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.3</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.2</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.3</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3471,7 +3471,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.2';
+    const APP_VERSION = 'v7.3';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -6766,14 +6766,22 @@
           }
         });
       } catch (err) {
+        window.__fokusAuthError = err || new Error('Init error');
         console.warn('Cloud-Sync im Offline-/Lokalmodus:', err);
       }
     }
 
     document.getElementById('btn-google-login').addEventListener('click', async () => {
       if (!auth) {
-        showToast('Firebase Auth ist noch nicht bereit – bitte Seite neu laden', 'warn');
-        return;
+        showToast('Firebase Auth wird initialisiert – versuche erneuten Start…', 'info');
+        try {
+          await initCloudSync();
+        } catch (_) {}
+        if (!auth) {
+          const detail = (window.__fokusAuthError && (window.__fokusAuthError.code || window.__fokusAuthError.message)) || 'Init fehlgeschlagen';
+          showToast(`Firebase Auth nicht verfügbar (${detail})`, 'critical');
+          return;
+        }
       }
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
