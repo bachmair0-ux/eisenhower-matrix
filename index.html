@@ -3455,7 +3455,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth, setPersistence, browserLocalPersistence,
-      onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut
+      onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, onSnapshot
@@ -6711,6 +6711,14 @@
         db = getFirestore(app);
         await setPersistence(auth, browserLocalPersistence);
         await auth.authStateReady();
+        try {
+          const redRes = await getRedirectResult(auth);
+          if (redRes && redRes.user && !redRes.user.isAnonymous) {
+            showToast('Mit Google angemeldet — Cloud-Sync aktiv', 'success');
+          }
+        } catch (redErr) {
+          console.warn('Redirect-Login Info:', redErr);
+        }
 
         onAuthStateChanged(auth, async user => {
           currentUser = user && !user.isAnonymous ? user : null;
@@ -6761,13 +6769,31 @@
     }
 
     document.getElementById('btn-google-login').addEventListener('click', async () => {
-      if (!auth) return;
+      if (!auth) {
+        showToast('Firebase Auth ist noch nicht bereit – bitte Seite neu laden', 'warn');
+        return;
+      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
+        await signInWithPopup(auth, provider);
         document.getElementById('account-modal').classList.add('hidden');
         showToast('Mit Google verbunden — Cloud-Sync aktiv', 'success');
       } catch (err) {
-        showToast('Google-Anmeldung fehlgeschlagen', 'critical');
+        const code = err && err.code ? String(err.code) : '';
+        if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request' || code === 'auth/operation-not-supported-in-this-environment') {
+          showToast('Popup blockiert – wechsle zu Google-Weiterleitung…', 'info');
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redErr) {
+            const rCode = redErr && redErr.code ? redErr.code : (redErr && redErr.message ? redErr.message : 'unbekannt');
+            showToast(`Google-Login fehlgeschlagen (${rCode})`, 'critical');
+            return;
+          }
+        }
+        const detail = code || (err && err.message ? err.message : 'unbekannt');
+        showToast(`Google-Anmeldung fehlgeschlagen (${detail})`, 'critical');
       }
     });
 
