@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.3</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.4</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.3</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.4</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3456,7 +3456,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth, setPersistence, browserLocalPersistence,
-      onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut
+      onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, onSnapshot
@@ -3471,7 +3471,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.3';
+    const APP_VERSION = 'v7.4';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -6713,14 +6713,6 @@
         db = getFirestore(app);
         await setPersistence(auth, browserLocalPersistence);
         await auth.authStateReady();
-        try {
-          const redRes = await getRedirectResult(auth);
-          if (redRes && redRes.user && !redRes.user.isAnonymous) {
-            showToast('Mit Google angemeldet — Cloud-Sync aktiv', 'success');
-          }
-        } catch (redErr) {
-          console.warn('Redirect-Login Info:', redErr);
-        }
 
         onAuthStateChanged(auth, async user => {
           currentUser = user && !user.isAnonymous ? user : null;
@@ -6791,17 +6783,6 @@
         showToast('Mit Google verbunden — Cloud-Sync aktiv', 'success');
       } catch (err) {
         const code = err && err.code ? String(err.code) : '';
-        if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request' || code === 'auth/operation-not-supported-in-this-environment') {
-          showToast('Popup blockiert – wechsle zu Google-Weiterleitung…', 'info');
-          try {
-            await signInWithRedirect(auth, provider);
-            return;
-          } catch (redErr) {
-            const rCode = redErr && redErr.code ? redErr.code : (redErr && redErr.message ? redErr.message : 'unbekannt');
-            showToast(`Google-Login fehlgeschlagen (${rCode})`, 'critical');
-            return;
-          }
-        }
         const detail = code || (err && err.message ? err.message : 'unbekannt');
         showToast(`Google-Anmeldung fehlgeschlagen (${detail})`, 'critical');
       }
