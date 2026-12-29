@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.10</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.11</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.10</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.11</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3478,7 +3478,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.10';
+    const APP_VERSION = 'v7.11';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -7066,9 +7066,19 @@
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        await setPersistence(auth, browserLocalPersistence);
-        authDiag.persistenceMode = 'browserLocalPersistence (v7.2-Fix)';
-        await auth.authStateReady();
+        authDiag.persistenceMode = 'default-idb-listener';
+        refreshAuthDiagnostics();
+
+        setPersistence(auth, browserLocalPersistence)
+          .then(() => {
+            authDiag.persistenceMode = 'browserLocalPersistence';
+            refreshAuthDiagnostics();
+          })
+          .catch(pErr => {
+            console.warn('setPersistence Hinweis:', pErr);
+            authDiag.persistenceMode = 'default-idb (fallback)';
+            refreshAuthDiagnostics();
+          });
 
         onAuthStateChanged(auth, async user => {
           authDiag.authStateEvents += 1;
