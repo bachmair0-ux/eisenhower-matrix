@@ -7061,79 +7061,79 @@
 
     document.getElementById('btn-force-sync').addEventListener('click', () => syncNowFromCloud(true));
 
-    async function initCloudSync() {
-      try {
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-        authDiag.persistenceMode = 'default-idb-listener';
-        refreshAuthDiagnostics();
+ async function initCloudSync() {
+  try {
+    const app = initializeApp(firebaseConfig);
+    try {
+      auth = initializeAuth(app, {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence]
+      });
+      authDiag.persistenceMode = 'indexedDB+localStorage';
+    } catch (_) {
+      auth = getAuth(app);
+      authDiag.persistenceMode = 'default-idb-listener';
+    }
+    db = getFirestore(app);
+    refreshAuthDiagnostics();
 
-        setPersistence(auth, browserLocalPersistence)
-          .then(() => {
-            authDiag.persistenceMode = 'browserLocalPersistence';
-            refreshAuthDiagnostics();
-          })
-          .catch(pErr => {
-            console.warn('setPersistence Hinweis:', pErr);
-            authDiag.persistenceMode = 'default-idb (fallback)';
-            refreshAuthDiagnostics();
-          });
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
 
-        onAuthStateChanged(auth, async user => {
-          authDiag.authStateEvents += 1;
-          authDiag.lastEventAt = Date.now();
-          authDiag.lastUserUid = user ? user.uid : null;
-          currentUser = user && !user.isAnonymous ? user : null;
-          refreshAuthDiagnostics();
-          hasCompletedInitialCloudSync = false;
-          updateAccountModalUI(currentUser);
+    onAuthStateChanged(auth, async user => {
+      authDiag.authStateEvents += 1;
+      authDiag.lastEventAt = Date.now();
+      authDiag.lastUserUid = user ? user.uid : null;
+      currentUser = user && !user.isAnonymous ? user : null;
+      refreshAuthDiagnostics();
+      hasCompletedInitialCloudSync = false;
+      updateAccountModalUI(currentUser);
 
-          if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
-          if (unsubscribeCalendar) { unsubscribeCalendar(); unsubscribeCalendar = null; }
-          if (currentUser) {
-            // 1. Zuerst einmalig Cloud-Stand abrufen & verlustfrei mit lokalem Stand (inkl. NFC-Trigger) mergen
-            await syncNowFromCloud(false);
+      if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
+      if (unsubscribeCalendar) { unsubscribeCalendar(); unsubscribeCalendar = null; }
 
-            // 2. Danach Live-Listener für Echtzeit-Änderungen von anderen Geräten starten
-            const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
-            unsubscribeCloud = onSnapshot(ref, snap => {
-              if (!snap.exists()) return;
-              // Eigene lokale Schreibvorgänge nicht doppelt verarbeiten
-              if (snap.metadata && snap.metadata.hasPendingWrites) return;
-              const data = snap.data();
-              isApplyingRemote = true;
-              mergeCloudAndLocalState(data);
-              hasCompletedInitialCloudSync = true;
-              lastCloudSyncAt = Date.now();
-              persistState(false);
-              render();
-              updateLastSyncLabel();
-              isApplyingRemote = false;
-            });
+      if (currentUser) {
+        // 1. Zuerst einmalig Cloud-Stand abrufen & verlustfrei mit lokalem Stand (inkl. NFC-Trigger) mergen
+        await syncNowFromCloud(false);
 
-            // Live-Empfänger für iOS Kurzbefehl (iCloud & Thabella -> Firestore)
-            const calRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'calendar_today');
-            unsubscribeCalendar = onSnapshot(calRef, snap => {
-              if (!snap.exists()) return;
-              const cData = snap.data();
-              if (Array.isArray(cData.events)) {
-                ensureRpgState();
-                state.rpg.calendarEvents = cData.events;
-                persistState(false);
-                renderRpgHud();
-                spawnUniDailyQuests(true);
-              }
-            });
+        // 2. Danach Live-Listener für Echtzeit-Änderungen von anderen Geräten starten
+        const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
+        unsubscribeCloud = onSnapshot(ref, snap => {
+          if (!snap.exists()) return;
+          // Eigene lokale Schreibvorgänge nicht doppelt verarbeiten
+          if (snap.metadata && snap.metadata.hasPendingWrites) return;
+          const data = snap.data();
+          isApplyingRemote = true;
+          mergeCloudAndLocalState(data);
+          hasCompletedInitialCloudSync = true;
+          lastCloudSyncAt = Date.now();
+          persistState(false);
+          render();
+          updateLastSyncLabel();
+          isApplyingRemote = false;
+        });
+
+        // Live-Empfänger für iOS Kurzbefehl (iCloud & Thabella -> Firestore)
+        const calRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'calendar_today');
+        unsubscribeCalendar = onSnapshot(calRef, snap => {
+          if (!snap.exists()) return;
+          const cData = snap.data();
+          if (Array.isArray(cData.events)) {
+            ensureRpgState();
+            state.rpg.calendarEvents = cData.events;
+            persistState(false);
+            renderRpgHud();
+            spawnUniDailyQuests(true);
           }
         });
-      } catch (err) {
-        window.__fokusAuthError = err || new Error('Init error');
-        authDiag.lastInitError = (err && (err.code || err.message)) || 'Init error';
-        refreshAuthDiagnostics();
-        console.warn('Cloud-Sync im Offline-/Lokalmodus:', err);
       }
-    }
+    });
+  } catch (err) {
+    window.__fokusAuthError = err || new Error('Init error');
+    authDiag.lastInitError = (err && (err.code || err.message)) || 'Init error';
+    refreshAuthDiagnostics();
+    console.warn('Cloud-Sync im Offline-/Lokalmodus:', err);
+  }
+}
+
 
     document.getElementById('btn-google-login').addEventListener('click', async () => {
       if (!auth) {
