@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.11</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.12</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.11</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.12</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3462,17 +3462,9 @@
        ========================================================================= */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-  initializeAuth,
-  getAuth,
-  indexedDBLocalPersistence,
-  browserLocalPersistence,
-  setPersistence,
-  onAuthStateChanged,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-
+      getAuth, setPersistence, browserLocalPersistence,
+      onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -3486,7 +3478,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.11';
+    const APP_VERSION = 'v7.12';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -7010,13 +7002,24 @@
         guestBox.classList.add('hidden');
         signedBox.classList.remove('hidden');
       } else {
-        dot.className = 'sync-dot';
-        if (mDot) mDot.className = 'sync-dot';
-        lbl.textContent = 'Lokal';
-        stTxt.textContent = 'Lokaler Speicher aktiv';
-        emTxt.textContent = 'Nicht mit Google verknüpft';
-        guestBox.classList.remove('hidden');
-        signedBox.classList.add('hidden');
+        const hint = readAuthHint();
+        if (hint && hint.uid) {
+          dot.className = 'sync-dot syncing';
+          if (mDot) mDot.className = 'sync-dot syncing';
+          lbl.textContent = hint.displayName ? hint.displayName.split(' ')[0] : 'Sync…';
+          stTxt.textContent = 'Session wird wiederhergestellt…';
+          emTxt.textContent = hint.email || hint.uid;
+          guestBox.classList.remove('hidden');
+          signedBox.classList.add('hidden');
+        } else {
+          dot.className = 'sync-dot';
+          if (mDot) mDot.className = 'sync-dot';
+          lbl.textContent = 'Lokal';
+          stTxt.textContent = 'Lokaler Speicher aktiv';
+          emTxt.textContent = 'Nicht mit Google verknüpft';
+          guestBox.classList.remove('hidden');
+          signedBox.classList.add('hidden');
+        }
       }
       updateLastSyncLabel();
     }
@@ -7069,79 +7072,105 @@
 
     document.getElementById('btn-force-sync').addEventListener('click', () => syncNowFromCloud(true));
 
- async function initCloudSync() {
-  try {
-    const app = initializeApp(firebaseConfig);
-    try {
-      auth = initializeAuth(app, {
-        persistence: [indexedDBLocalPersistence, browserLocalPersistence]
-      });
-      authDiag.persistenceMode = 'indexedDB+localStorage';
-    } catch (_) {
-      auth = getAuth(app);
-      authDiag.persistenceMode = 'default-idb-listener';
+    const AUTH_HINT_KEY = 'fokus_auth_hint_v1';
+    let authInitInFlight = null;
+
+    function readAuthHint() {
+      try {
+        const raw = localStorage.getItem(AUTH_HINT_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) { return null; }
     }
-    db = getFirestore(app);
-    refreshAuthDiagnostics();
 
-    setPersistence(auth, browserLocalPersistence).catch(() => {});
+    function writeAuthHint(user) {
+      try {
+        if (user && !user.isAnonymous) {
+          localStorage.setItem(AUTH_HINT_KEY, JSON.stringify({
+            uid: user.uid,
+            email: user.email || '',
+            displayName: user.displayName || '',
+            ts: Date.now()
+          }));
+        } else {
+          localStorage.removeItem(AUTH_HINT_KEY);
+        }
+      } catch (_) {}
+    }
 
-    onAuthStateChanged(auth, async user => {
-      authDiag.authStateEvents += 1;
-      authDiag.lastEventAt = Date.now();
-      authDiag.lastUserUid = user ? user.uid : null;
-      currentUser = user && !user.isAnonymous ? user : null;
-      refreshAuthDiagnostics();
-      hasCompletedInitialCloudSync = false;
-      updateAccountModalUI(currentUser);
+    async function initCloudSync() {
+      if (authInitInFlight) return authInitInFlight;
+      authInitInFlight = (async () => {
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        authDiag.persistenceMode = 'browserLocalPersistence (async)';
+        refreshAuthDiagnostics();
 
-      if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
-      if (unsubscribeCalendar) { unsubscribeCalendar(); unsubscribeCalendar = null; }
+        // Sofortigen Auth-Listener registrieren, damit bestehende IndexedDB-Sessions nicht verpasst werden
+        onAuthStateChanged(auth, async user => {
+          authDiag.authStateEvents += 1;
+          authDiag.lastEventAt = Date.now();
+          authDiag.lastUserUid = user ? user.uid : null;
+          if (user && !user.isAnonymous) {
+            currentUser = user;
+            writeAuthHint(user);
+          } else if (authDiag.authStateEvents > 1 || !readAuthHint()) {
+            currentUser = null;
+          }
+          refreshAuthDiagnostics();
+          hasCompletedInitialCloudSync = false;
+          updateAccountModalUI(currentUser);
 
-      if (currentUser) {
-        // 1. Zuerst einmalig Cloud-Stand abrufen & verlustfrei mit lokalem Stand (inkl. NFC-Trigger) mergen
-        await syncNowFromCloud(false);
+          if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
+          if (unsubscribeCalendar) { unsubscribeCalendar(); unsubscribeCalendar = null; }
+          if (currentUser) {
+            // 1. Zuerst einmalig Cloud-Stand abrufen & verlustfrei mit lokalem Stand (inkl. NFC-Trigger) mergen
+            await syncNowFromCloud(false);
 
-        // 2. Danach Live-Listener für Echtzeit-Änderungen von anderen Geräten starten
-        const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
-        unsubscribeCloud = onSnapshot(ref, snap => {
-          if (!snap.exists()) return;
-          // Eigene lokale Schreibvorgänge nicht doppelt verarbeiten
-          if (snap.metadata && snap.metadata.hasPendingWrites) return;
-          const data = snap.data();
-          isApplyingRemote = true;
-          mergeCloudAndLocalState(data);
-          hasCompletedInitialCloudSync = true;
-          lastCloudSyncAt = Date.now();
-          persistState(false);
-          render();
-          updateLastSyncLabel();
-          isApplyingRemote = false;
-        });
+            // 2. Danach Live-Listener für Echtzeit-Änderungen von anderen Geräten starten
+            const ref = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'hig_state');
+            unsubscribeCloud = onSnapshot(ref, snap => {
+              if (!snap.exists()) return;
+              // Eigene lokale Schreibvorgänge nicht doppelt verarbeiten
+              if (snap.metadata && snap.metadata.hasPendingWrites) return;
+              const data = snap.data();
+              isApplyingRemote = true;
+              mergeCloudAndLocalState(data);
+              hasCompletedInitialCloudSync = true;
+              lastCloudSyncAt = Date.now();
+              persistState(false);
+              render();
+              updateLastSyncLabel();
+              isApplyingRemote = false;
+            });
 
-        // Live-Empfänger für iOS Kurzbefehl (iCloud & Thabella -> Firestore)
-        const calRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'calendar_today');
-        unsubscribeCalendar = onSnapshot(calRef, snap => {
-          if (!snap.exists()) return;
-          const cData = snap.data();
-          if (Array.isArray(cData.events)) {
-            ensureRpgState();
-            state.rpg.calendarEvents = cData.events;
-            persistState(false);
-            renderRpgHud();
-            spawnUniDailyQuests(true);
+            // Live-Empfänger für iOS Kurzbefehl (iCloud & Thabella -> Firestore)
+            const calRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'eisenhower', 'calendar_today');
+            unsubscribeCalendar = onSnapshot(calRef, snap => {
+              if (!snap.exists()) return;
+              const cData = snap.data();
+              if (Array.isArray(cData.events)) {
+                ensureRpgState();
+                state.rpg.calendarEvents = cData.events;
+                persistState(false);
+                renderRpgHud();
+                spawnUniDailyQuests(true);
+              }
+            });
           }
         });
+      } catch (err) {
+        window.__fokusAuthError = err || new Error('Init error');
+        authDiag.lastInitError = (err && (err.code || err.message)) || 'Init error';
+        refreshAuthDiagnostics();
+        console.warn('Cloud-Sync im Offline-/Lokalmodus:', err);
+      } finally {
+        authInitInFlight = null;
       }
-    });
-  } catch (err) {
-    window.__fokusAuthError = err || new Error('Init error');
-    authDiag.lastInitError = (err && (err.code || err.message)) || 'Init error';
-    refreshAuthDiagnostics();
-    console.warn('Cloud-Sync im Offline-/Lokalmodus:', err);
-  }
-}
-
+      })();
+      return authInitInFlight;
+    }
 
     document.getElementById('btn-google-login').addEventListener('click', async () => {
       if (!auth) {
@@ -7170,7 +7199,11 @@
 
     document.getElementById('btn-google-logout').addEventListener('click', async () => {
       if (!auth) return;
+      writeAuthHint(null);
+      currentUser = null;
       await signOut(auth);
+      updateAccountModalUI(null);
+      refreshAuthDiagnostics();
       document.getElementById('account-modal').classList.add('hidden');
       showToast('Abgemeldet — lokaler Speicher bleibt aktiv');
     });
