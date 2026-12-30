@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.12</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.13</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.12</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.13</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3478,7 +3478,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.12';
+    const APP_VERSION = 'v7.13';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -7074,6 +7074,8 @@
 
     const AUTH_HINT_KEY = 'fokus_auth_hint_v1';
     let authInitInFlight = null;
+    let coldStartWatchdogTimer = null;
+    let coldStartRetries = 0;
 
     function readAuthHint() {
       try {
@@ -7097,6 +7099,26 @@
       } catch (_) {}
     }
 
+    function clearColdStartWatchdog() {
+      if (coldStartWatchdogTimer) {
+        clearTimeout(coldStartWatchdogTimer);
+        coldStartWatchdogTimer = null;
+      }
+    }
+
+    function armColdStartWatchdog() {
+      clearColdStartWatchdog();
+      coldStartWatchdogTimer = setTimeout(() => {
+        if (authDiag.authStateEvents === 0 && coldStartRetries < 2) {
+          coldStartRetries += 1;
+          authInitInFlight = null;
+          auth = null;
+          db = null;
+          initCloudSync();
+        }
+      }, 2200);
+    }
+
     async function initCloudSync() {
       if (authInitInFlight) return authInitInFlight;
       authInitInFlight = (async () => {
@@ -7104,18 +7126,20 @@
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        authDiag.persistenceMode = 'browserLocalPersistence (async)';
+        authDiag.persistenceMode = 'browserLocalPersistence';
         refreshAuthDiagnostics();
+        armColdStartWatchdog();
 
-        // Sofortigen Auth-Listener registrieren, damit bestehende IndexedDB-Sessions nicht verpasst werden
+        // Auth-Listener sofort registrieren, damit Kaltstart-Sessions nicht verloren gehen
         onAuthStateChanged(auth, async user => {
+          clearColdStartWatchdog();
           authDiag.authStateEvents += 1;
           authDiag.lastEventAt = Date.now();
           authDiag.lastUserUid = user ? user.uid : null;
           if (user && !user.isAnonymous) {
             currentUser = user;
             writeAuthHint(user);
-          } else if (authDiag.authStateEvents > 1 || !readAuthHint()) {
+          } else {
             currentUser = null;
           }
           refreshAuthDiagnostics();
@@ -7199,6 +7223,7 @@
 
     document.getElementById('btn-google-logout').addEventListener('click', async () => {
       if (!auth) return;
+      clearColdStartWatchdog();
       writeAuthHint(null);
       currentUser = null;
       await signOut(auth);
@@ -8644,7 +8669,12 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         syncPomoRemaining();
-        if (currentUser && hasCompletedInitialCloudSync) syncNowFromCloud(false);
+        if (authDiag.authStateEvents === 0) {
+          authInitInFlight = null;
+          initCloudSync();
+        } else if (currentUser && hasCompletedInitialCloudSync) {
+          syncNowFromCloud(false);
+        }
       }
     });
     window.addEventListener('focus', () => {
