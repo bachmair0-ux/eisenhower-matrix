@@ -2639,7 +2639,7 @@
   <div class="top-chrome">
   <header class="app-header">
     <div class="header-left">
-      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.14</span></span>
+      <span class="mobile-brand mobile-only">Fokus <span style="font-size:10px; font-weight:500; opacity:0.6;">v7.15</span></span>
       <div class="segmented desktop-only" role="tablist" aria-label="Ansicht wechseln">
         <button type="button" class="seg-btn active" data-view="today" role="tab" aria-selected="true">
           <span>✦ Heute</span>
@@ -3211,7 +3211,7 @@
           <div id="acc-status-text" style="font-size:14px; font-weight:500; margin-top:2px;">Lokaler Speicher aktiv</div>
           <div id="acc-email-text" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
           <div id="acc-last-sync-text" class="tabular" style="font-size:11px; color:var(--text-tertiary); margin-top:4px;"></div>
-          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.14</strong></div>
+          <div class="tabular" style="font-size:10px; color:var(--text-tertiary); margin-top:6px;">App-Version: <strong>v7.15</strong></div>
         </div>
         <div id="acc-guest-box" style="display:flex; flex-direction:column; gap:8px;">
           <button id="btn-google-login" class="btn-primary" style="height:36px; justify-content:center;" type="button">Mit Google anmelden (Auto-Sync)</button>
@@ -3478,7 +3478,7 @@
       appId: "1:728080490230:web:a429281700b0e51aac96d7"
     };
 
-    const APP_VERSION = 'v7.14';
+    const APP_VERSION = 'v7.15';
     const APP_ID = 'eisenhower-matrix-app';
     const STORAGE_KEY = 'fokus_organizer_hig_v1';
 
@@ -7104,12 +7104,20 @@
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        await setPersistence(auth, browserLocalPersistence);
-        authDiag.persistenceMode = 'browserLocalPersistence (v5.6)';
-        await auth.authStateReady();
+        setPersistence(auth, browserLocalPersistence).catch(() => {});
+        authDiag.persistenceMode = 'browserLocalPersistence';
         refreshAuthDiagnostics();
 
+        // Fallback: falls Auth-Restore hängt, nach 3.5s den Hint-Status beenden, damit der Login-Button nutzbar bleibt
+        const restoreFallback = setTimeout(() => {
+          if (authDiag.authStateEvents === 0 && !currentUser) {
+            writeAuthHint(null);
+            updateAccountModalUI(null);
+          }
+        }, 3500);
+
         onAuthStateChanged(auth, async user => {
+          clearTimeout(restoreFallback);
           authDiag.authStateEvents += 1;
           authDiag.lastEventAt = Date.now();
           authDiag.lastUserUid = user ? user.uid : null;
@@ -7170,13 +7178,31 @@
     }
 
     document.getElementById('btn-google-login').addEventListener('click', async () => {
-      if (!auth) return;
+      const btn = document.getElementById('btn-google-login');
+      if (btn) { btn.disabled = true; btn.textContent = 'Anmeldung läuft…'; }
       try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
+        if (!auth) {
+          await initCloudSync();
+        }
+        if (!auth) {
+          showToast('Firebase Auth konnte nicht gestartet werden', 'critical');
+          return;
+        }
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const cred = await signInWithPopup(auth, provider);
+        if (cred && cred.user && !cred.user.isAnonymous) {
+          currentUser = cred.user;
+          writeAuthHint(cred.user);
+          updateAccountModalUI(cred.user);
+        }
         document.getElementById('account-modal').classList.add('hidden');
         showToast('Mit Google verbunden — Cloud-Sync aktiv', 'success');
       } catch (err) {
-        showToast('Google-Anmeldung fehlgeschlagen', 'critical');
+        const code = err && err.code ? String(err.code) : '';
+        showToast(`Google-Anmeldung fehlgeschlagen${code ? ' (' + code + ')' : ''}`, 'critical');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Mit Google anmelden (Auto-Sync)'; }
       }
     });
 
